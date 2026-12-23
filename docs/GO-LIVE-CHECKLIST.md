@@ -36,13 +36,15 @@ The app is not production-ready until every required item below is verified with
 - [ ] Gifts and promotional expense posting.
 - [ ] Cash/bank, settlements, receivables/payables, and expenses.
 - [ ] Monthly payroll and incentives.
-- [x] Weighted-average inventory cost ledger for receipt, transfer, return, and store-sale movements.\n- [ ] Opening stock and cost-basis initialization workflow.
+- [x] Weighted-average inventory cost ledger for receipt, transfer, return, and store-sale movements.
+- [ ] Opening stock and cost-basis initialization workflow.
 - [ ] Profit/loss and cashflow reports.
 
 ## Data integrity and recovery
 
 - [ ] Export the original baseline migration and verify all migrations can be replayed in a clean branch.
-- [x] Rollback smoke test for receipt → transfer → sale → return and accounting journal calculations.\n- [ ] Add persistent transaction-level integration tests and role-isolation tests.
+- [x] Rollback smoke test for receipt → transfer → sale → return and accounting journal calculations.
+- [ ] Add persistent transaction-level integration tests and role-isolation tests.
 - [ ] Test duplicate submissions and insufficient-stock rejection.
 - [ ] Verify timezone/date handling (Asia/Jakarta).
 - [ ] Configure and test database backups and restore procedure.
