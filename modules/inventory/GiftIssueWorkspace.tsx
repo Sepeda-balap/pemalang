@@ -15,6 +15,7 @@ export default function GiftIssueWorkspace(){
  const [locations,setLocations]=useState<Location[]>([]);
  const [employees,setEmployees]=useState<Employee[]>([]);
  const [rows,setRows]=useState<Row[]>([]);
+ const [giftLines,setGiftLines]=useState<Row[]>([]);
  const [sourceId,setSourceId]=useState("");
  const [productId,setProductId]=useState("");
  const [quantity,setQuantity]=useState("1");
@@ -33,14 +34,15 @@ export default function GiftIssueWorkspace(){
   const {data:profile}=await db.from("profiles").select("role,is_active").eq("user_id",user.id).single();
   if(!profile?.is_active){await db.auth.signOut();router.replace("/login");return;}
   if(profile.role!=="admin"){router.replace("/gudang");return;}
-  const [p,l,e,g]=await Promise.all([
+  const [p,l,e,g,gl]=await Promise.all([
    db.from("products").select("id,sku,name,base_unit_id").eq("is_active",true).order("name"),
    db.from("locations").select("id,name,location_type").eq("is_active",true).order("name"),
    db.from("employees").select("id,full_name").eq("is_active",true).order("full_name"),
-   db.from("gift_issues").select("id,issue_no,source_location_id,issued_at,recipient_name,sales_employee_id,reason,status").order("created_at",{ascending:false}).limit(50)
+   db.from("gift_issues").select("id,issue_no,source_location_id,issued_at,recipient_name,sales_employee_id,reason,status").order("created_at",{ascending:false}).limit(50),
+   db.from("gift_issue_lines").select("id,gift_issue_id,product_id,quantity").limit(200)
   ]);
-  if(p.error)setError(p.error.message);if(l.error)setError(l.error.message);if(e.error)setError(e.error.message);if(g.error)setError(g.error.message);
-  setProducts((p.data??[]) as Product[]);setLocations((l.data??[]) as Location[]);setEmployees((e.data??[]) as Employee[]);setRows((g.data??[]) as Row[]);
+  if(p.error)setError(p.error.message);if(l.error)setError(l.error.message);if(e.error)setError(e.error.message);if(g.error)setError(g.error.message);if(gl.error)setError(gl.error.message);
+  setProducts((p.data??[]) as Product[]);setLocations((l.data??[]) as Location[]);setEmployees((e.data??[]) as Employee[]);setRows((g.data??[]) as Row[]);setGiftLines((gl.data??[]) as Row[]);
   const central=(l.data??[]).find(x=>x.location_type==="central_warehouse");if(central)setSourceId(v=>v||central.id);
   setLoading(false);
  },[router]);
@@ -88,7 +90,7 @@ export default function GiftIssueWorkspace(){
    </form>
   </section>
   <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat hadiah</div><div className="panel-sub">Transaksi hadiah yang sudah tercatat.</div></div></div>
-   <div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>TANGGAL</th><th>PENERIMA</th><th>SALES</th><th>ALASAN</th><th>STATUS</th></tr></thead><tbody>{loading?<tr><td colSpan={6}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.issue_no)}</td><td>{new Date(String(r.issued_at)).toLocaleDateString("id-ID")}</td><td>{String(r.recipient_name??"-")}</td><td>{employees.find(e=>e.id===r.sales_employee_id)?.full_name??"-"}</td><td>{String(r.reason??"-")}</td><td><span className="status">{String(r.status)}</span></td></tr>)}</tbody></table></div>
+   <div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>TANGGAL</th><th>ITEM / JUMLAH</th><th>PENERIMA</th><th>SALES</th><th>ALASAN</th><th>STATUS</th></tr></thead><tbody>{loading?<tr><td colSpan={7}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.issue_no)}</td><td>{new Date(String(r.issued_at)).toLocaleDateString("id-ID")}</td><td>{giftLines.filter(x=>x.gift_issue_id===r.id).map(x=>`${products.find(p=>p.id===x.product_id)?.name??"Produk"} × ${Number(x.quantity).toLocaleString("id-ID")}`).join(", ")||"-"}</td><td>{String(r.recipient_name??"-")}</td><td>{employees.find(e=>e.id===r.sales_employee_id)?.full_name??"-"}</td><td>{String(r.reason??"-")}</td><td><span className="status">{String(r.status)}</span></td></tr>)}</tbody></table></div>
   </section>
  </div>;
 }
