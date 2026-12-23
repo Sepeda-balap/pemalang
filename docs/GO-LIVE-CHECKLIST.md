@@ -31,18 +31,18 @@ The app is not production-ready until every required item below is verified with
 - [ ] Supplier, employee, and consignment-store master data.
 - [ ] Goods receipt, pending pricing, and admin posting.
 - [ ] Transfer to store, dispatch, and receipt confirmation.
-- [ ] Store actual-sales reporting and revenue/COGS posting.
+- [x] Store actual-sales reporting and revenue/COGS posting (database RPC, UI form, and rollback smoke test).
 - [ ] Store returns by good/reject/damaged condition.
 - [ ] Gifts and promotional expense posting.
 - [ ] Cash/bank, settlements, receivables/payables, and expenses.
 - [ ] Monthly payroll and incentives.
-- [ ] Inventory valuation and weighted-average COGS.
+- [x] Weighted-average inventory cost ledger for receipt, transfer, return, and store-sale movements.\n- [ ] Opening stock and cost-basis initialization workflow.
 - [ ] Profit/loss and cashflow reports.
 
 ## Data integrity and recovery
 
 - [ ] Export the original baseline migration and verify all migrations can be replayed in a clean branch.
-- [ ] Add transaction-level integration tests and role-isolation tests.
+- [x] Rollback smoke test for receipt → transfer → sale → return and accounting journal calculations.\n- [ ] Add persistent transaction-level integration tests and role-isolation tests.
 - [ ] Test duplicate submissions and insufficient-stock rejection.
 - [ ] Verify timezone/date handling (Asia/Jakarta).
 - [ ] Configure and test database backups and restore procedure.
@@ -51,4 +51,4 @@ The app is not production-ready until every required item below is verified with
 
 ## Current status
 
-A live database and initial dashboards exist, but several route links are still placeholders and core workflows/accounting are incomplete. Do not enter live business transactions until the unfinished operational modules and security tests above are complete.
+A live database and initial dashboards exist. Product/location, receipt, transfer, return, and consignment sales flows have an initial implementation. Finance settlements, expenses, payroll, opening stock, audit, complete role-isolation tests, and production deployment are still incomplete. Do not enter live business transactions until the remaining items above are complete.
