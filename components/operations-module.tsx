@@ -86,6 +86,9 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
     } else if (moduleKey === "returns") {
       const { data, error: e } = await db.from("store_returns").select("id,return_no,source_store_id,receiving_location_id,status,returned_at,reason").order("created_at", { ascending: false }).limit(100);
       if (e) setError(e.message); setRows((data ?? []) as Row[]);
+    } else if (moduleKey === "sales") {
+      const { data, error: e } = await db.from("store_sales_reports").select("id,report_no,store_location_id,sales_date,status,created_at").order("created_at", { ascending: false }).limit(100);
+      if (e) setError(e.message); setRows((data ?? []) as Row[]);
     }
     setLoading(false);
   }, [moduleKey, role, router]);
