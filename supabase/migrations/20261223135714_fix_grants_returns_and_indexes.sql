@@ -1,0 +1,12 @@
+alter table public.store_returns alter column status set default 'draft';
+revoke all on function public.handle_new_user() from public,anon,authenticated;
+grant update on public.profiles to authenticated;
+grant insert,update,delete on public.locations,public.product_categories,public.units,public.products,public.product_unit_conversions to authenticated;
+create index if not exists idx_goods_receipt_lines_product on public.goods_receipt_lines(product_id);
+create index if not exists idx_stock_transfer_lines_product on public.stock_transfer_lines(product_id);
+create index if not exists idx_store_return_lines_product on public.store_return_lines(product_id);
+create index if not exists idx_store_return_lines_return on public.store_return_lines(return_id);
+create index if not exists idx_gift_issue_lines_issue on public.gift_issue_lines(gift_issue_id);
+create index if not exists idx_gift_issue_lines_product on public.gift_issue_lines(product_id);
+create index if not exists idx_payroll_employee_month on private.payroll_records(employee_id,payroll_month);
+create index if not exists idx_cash_settlements_store_date on private.cash_settlements(store_location_id,settlement_date);
