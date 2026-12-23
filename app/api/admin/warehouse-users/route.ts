@@ -85,6 +85,7 @@ export async function POST(request: NextRequest) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const employeeId = typeof body.employeeId === "string" ? body.employeeId : "";
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: "Masukkan email login yang valid." }, { status: 400 });
     }
@@ -142,12 +143,12 @@ export async function POST(request: NextRequest) {
       }
       profileUpdates.employee_id = employeeId;
     }
-    if (Object.keys(attributes).length === 0) return NextResponse.json({ error: "Tidak ada perubahan yang diminta." }, { status: 400 });
+    if (Object.keys(attributes).length === 0 && Object.keys(profileUpdates).length === 0) return NextResponse.json({ error: "Tidak ada perubahan yang diminta." }, { status: 400 });
 
     const { error } = await access.admin.auth.admin.updateUserById(userId, attributes);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    if (fullName) {
-      const { error: updateError } = await access.admin.from("profiles").update({ full_name: fullName }).eq("user_id", userId);
+    if (Object.keys(profileUpdates).length > 0) {
+      const { error: updateError } = await access.admin.from("profiles").update(profileUpdates).eq("user_id", userId);
       if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
     }
     return NextResponse.json({ ok: true, message: "Data login petugas berhasil diperbarui." });
