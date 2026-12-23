@@ -257,8 +257,8 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   </div>;
 }
 
-function ReceiptPriceCard({ receipt, saving, prices, setPrices, onPost }: {
-  receipt: Row; saving: boolean;
+function ReceiptPriceCard({ receipt, supplierName, saving, prices, setPrices, onPost }: {
+  receipt: Row; supplierName: string; saving: boolean;
   prices: Record<string, { purchase: string; selling: string }>;
   setPrices: (value: Record<string, { purchase: string; selling: string }>) => void;
   onPost: (id: string) => void;
