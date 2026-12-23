@@ -1,40 +1,44 @@
-# Teh Sepeda Balap — Distributor Management
+# Teh Sepeda Balap — Sistem Manajemen Distributor
 
-Aplikasi operasional untuk **PT Beverly International, Pekalongan**.
+Aplikasi operasional **Teh Sepeda Balap — PT Beverly International, Pekalongan**.
 
-## Brand and product context
-- Nama dagang: Teh Sepeda Balap
-- Perusahaan: PT Beverly International
-- Lokasi: Pekalongan, Indonesia
-
-## Tech stack
+## Stack
 - Next.js 15 + React 19 + TypeScript
-- Supabase PostgreSQL + Supabase Auth + RLS
-- UI direction: modern retail/storefront-inspired dashboard, deep botanical green, warm ivory, product-first cards.
+- Supabase PostgreSQL 17 + Auth + Row Level Security
+- Supabase JS / SSR browser client
 
-## Local development
-1. Install Node.js 20.9+.
-2. Copy `.env.example` to `.env.local`.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. Run `npm install`.
-5. Run `npm run dev`.
+## Setup lokal
+1. Gunakan Node.js 20.9+.
+2. Salin `.env.example` menjadi `.env.local`.
+3. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari Supabase Project Settings → API Keys.
+4. Jalankan `npm install`.
+5. Jalankan `npm run dev` lalu buka http://localhost:3000.
 
-## Routes
-- `/login`: branded sign-in.
-- `/`: owner/admin dashboard concept.
-- `/gudang`: simplified warehouse workspace concept.
+## Rute awal
+- `/login`: login dan pengalihan berdasarkan role.
+- `/admin`: dashboard owner/admin.
+- `/gudang`: dashboard petugas gudang tanpa harga dan data keuangan.
 
-## Security requirements
-Warehouse accounts must never access purchase price, selling price, cost of goods, inventory valuation, payroll, margins, or profit/loss. Enforce this at the database/API layer; hiding UI elements is insufficient. Financial records are stored in the private PostgreSQL schema. Never expose Supabase service-role credentials to the browser.
+## Keputusan bisnis
+- Toko menggunakan model konsinyasi. Transfer bukan penjualan; pendapatan dicatat ketika toko melaporkan barang terjual.
+- Petugas gudang mengelola jenis barang, jumlah, lokasi dan kondisi.
+- Hanya admin yang boleh mengetahui harga beli, harga jual, HPP, nilai stok, margin, payroll, dan laba rugi.
+- Barang hadiah memakai master produk yang sama; stok berkurang dan biaya dicatat sebagai promosi, bukan omzet.
+- Stok dilacak per lokasi dan kondisi: baik, reject, rusak.
 
-## Business rules
-- Store relationship is consignment. Transfer to a store is not revenue; revenue is recognized only when store sales are reported.
-- Warehouse users record quantities and item conditions.
-- Admin controls all prices and financial data.
-- Gift items use the same product master, reduce inventory, and are recorded as promotional expense, not revenue.
-- Inventory is tracked per location and condition (good/reject/damaged).
+## Keamanan
+- RLS PostgreSQL adalah batas keamanan utama; UI bukan pengganti otorisasi database.
+- Jangan pernah menaruh Supabase service-role key di browser atau repository.
+- Akun Auth baru memperoleh role `warehouse`. Admin pertama harus ditetapkan secara manual oleh pemilik di SQL Editor setelah UUID akun diverifikasi.
+- Data finansial berada di schema `private` dan tidak diberikan akses tabel langsung kepada role browser.
 
-## Implementation status
-- Requirements baseline: `docs/REQUIREMENTS.md`.
-- Initial Supabase schema is applied to the project documented in the handoff notes.
-- Login and dashboards are initial UI scaffolds; operational forms, auth guards, transaction posting RPCs, and end-to-end tests remain to be implemented.
+## Status
+- [x] Proyek Supabase `pemalang` aktif di Singapore.
+- [x] Skema database awal dan RLS diterapkan.
+- [x] RPC role-checked untuk penerimaan berharga admin, transfer dan retur toko.
+- [x] UI login, dashboard admin, dashboard gudang.
+- [ ] Form transaksi lengkap, penjualan konsinyasi, kas/setoran, akuntansi, HPP weighted average, payroll dan laporan.
+- [ ] Uji build, uji RLS dengan akun admin dan dua akun gudang, serta pengujian transaksi.
+- [ ] Simpan salinan lengkap SQL migration yang dapat direplay ke repository.
+
+Lihat `docs/REQUIREMENTS.md` dan `docs/TECHNICAL-STATUS.md`.
