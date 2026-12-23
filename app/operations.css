@@ -1,0 +1,11 @@
+/* Modular operational forms */
+button,input,select{font:inherit}
+.field input,.field select{width:100%;border:1px solid #dfe5dc;border-radius:11px;background:#fff;padding:13px 14px;outline:none;min-height:43px}
+.field input:focus,.field select:focus{border-color:#49866a;box-shadow:0 0 0 3px #49866a18}
+.table-wrap{width:100%;overflow:auto}
+.receipt-price-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.price-line{padding:12px 0;border-top:1px solid var(--line);font-size:12px}
+.price-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.price-inputs label{display:grid;gap:6px;color:var(--muted);font-size:10px}
+.price-inputs input{padding:10px;border:1px solid #dfe5dc;border-radius:9px;min-width:0}
+@media(max-width:650px){.price-inputs{grid-template-columns:1fr}}
