@@ -13,6 +13,7 @@ export default function PayrollWorkspace(){
  const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);
  const [payrolls,setPayrolls]=useState<Payroll[]>([]);
+ const [employeeAdvances,setEmployeeAdvances]=useState<Record<string,unknown>[]>([]);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
@@ -29,6 +30,11 @@ export default function PayrollWorkspace(){
  const [deductions,setDeductions]=useState("0");
  const [advances,setAdvances]=useState("0");
  const [notes,setNotes]=useState("");
+ const [advanceEmployeeId,setAdvanceEmployeeId]=useState("");
+ const [advanceDate,setAdvanceDate]=useState(today());
+ const [advanceAmount,setAdvanceAmount]=useState("");
+ const [advanceMethod,setAdvanceMethod]=useState("cash");
+ const [advanceNotes,setAdvanceNotes]=useState("");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -38,9 +44,10 @@ export default function PayrollWorkspace(){
   const {data:profile}=await db.from("profiles").select("role,is_active").eq("user_id",user.id).single();
   if(!profile?.is_active){await db.auth.signOut();router.replace("/login");return;}
   if(profile.role!=="admin"){router.replace("/gudang");return;}
-  const [e,p]=await Promise.all([
+  const [e,p,a]=await Promise.all([
    db.from("employees").select("id,employee_code,full_name,job_role,phone").eq("is_active",true).order("full_name"),
-   db.from("admin_payroll_records").select("id,employee_id,payroll_month,base_salary,allowances,incentives,deductions,advances,net_pay,notes,status,payment_method,paid_at").order("payroll_month",{ascending:false}).limit(100)
+   db.from("admin_payroll_records").select("id,employee_id,payroll_month,base_salary,allowances,incentives,deductions,advances,net_pay,notes,status,payment_method,paid_at").order("payroll_month",{ascending:false}).limit(100),
+   db.from("admin_employee_advances").select("id,employee_id,employee_name,advance_date,amount,payment_method,notes").order("advance_date",{ascending:false}).limit(50)
   ]);
   if(e.error)setError(e.error.message);if(p.error)setError(p.error.message);
   setEmployees((e.data??[]) as Employee[]);setPayrolls((p.data??[]) as Payroll[]);
@@ -71,6 +78,11 @@ export default function PayrollWorkspace(){
    setBaseSalary("0");setAllowances("0");setIncentives("0");setDeductions("0");setAdvances("0");setNotes("");
    await load();
   }catch(x){setError(x instanceof Error?x.message:"Gagal membuat payroll.");}finally{setSaving(false);}
+ }
+ async function recordAdvance(e:FormEvent){
+  e.preventDefault();setSaving(true);setError("");setNotice("");
+  try{const db=createClient();const {error:e1}=await db.rpc("admin_record_employee_advance",{p_employee_id:advanceEmployeeId,p_advance_date:advanceDate,p_amount:Number(advanceAmount),p_payment_method:advanceMethod,p_notes:advanceNotes||null});if(e1)throw e1;setAdvanceAmount("");setAdvanceNotes("");setNotice("Uang muka karyawan dicatat sebagai piutang karyawan dan mengurangi kas/bank.");await load();}
+  catch(x){setError(x instanceof Error?x.message:"Gagal mencatat uang muka.");}finally{setSaving(false);}
  }
  async function postPayroll(id:string){
   setSaving(true);setError("");setNotice("");
@@ -113,6 +125,17 @@ export default function PayrollWorkspace(){
     </form>
    </section>
   </div>
+    <section className="panel"><div className="panel-head"><div><div className="panel-title">Uang muka / kasbon karyawan</div><div className="panel-sub">Dicatat sebagai piutang karyawan dan dapat dikurangkan pada payroll.</div></div></div>
+   <form className="user-form" onSubmit={recordAdvance}>
+    <div className="field"><label>KARYAWAN</label><select required value={advanceEmployeeId} onChange={e=>setAdvanceEmployeeId(e.target.value)}><option value="">Pilih karyawan</option>{employees.map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
+    <div className="field"><label>TANGGAL</label><input type="date" required value={advanceDate} onChange={e=>setAdvanceDate(e.target.value)}/></div>
+    <div className="field"><label>NILAI KASBON</label><input type="number" min="1" step="0.01" required value={advanceAmount} onChange={e=>setAdvanceAmount(e.target.value)}/></div>
+    <div className="field"><label>DIBAYAR DARI</label><select value={advanceMethod} onChange={e=>setAdvanceMethod(e.target.value)}><option value="cash">Kas</option><option value="bank">Bank</option></select></div>
+    <div className="field"><label>CATATAN</label><input value={advanceNotes} onChange={e=>setAdvanceNotes(e.target.value)}/></div>
+    <button className="primary-btn" disabled={saving||!advanceEmployeeId}>Catat kasbon</button>
+   </form>
+   <div className="table-wrap"><table className="table"><thead><tr><th>TANGGAL</th><th>KARYAWAN</th><th>NILAI</th><th>METODE</th><th>CATATAN</th></tr></thead><tbody>{employeeAdvances.map(x=><tr key={String(x.id)}><td>{String(x.advance_date)}</td><td>{String(x.employee_name)}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td><td>{String(x.notes??"-")}</td></tr>)}</tbody></table></div>
+  </section>
   <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat payroll</div><div className="panel-sub">Posting akan mengakui beban dan utang gaji. Pembayaran mengurangi kas/bank.</div></div></div>
    <div className="table-wrap"><table className="table"><thead><tr><th>BULAN</th><th>KARYAWAN</th><th>GAJI POKOK</th><th>INSENTIF</th><th>POTONGAN</th><th>BERSIH</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>
     {loading?<tr><td colSpan={8}>Memuat...</td></tr>:payrolls.map(p=><tr key={p.id}>
