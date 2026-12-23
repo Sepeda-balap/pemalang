@@ -30,6 +30,22 @@ Before production data is entered:
 4. Run database security advisors and role-isolation tests.
 5. Keep credentials and customer data out of the repository.
 
+## Recover the missing baseline locally
+
+The current project has already applied the initial migration, but its source file was not committed. Recover a schema-only snapshot from the linked project before attempting a clean replay:
+
+```bash
+supabase login
+supabase link --project-ref jicnntchudqpogrllyga
+supabase db dump --remote --schema public,private --file supabase/schema_snapshot.sql
+```
+
+The dump command requires Docker and the database password when prompted. It exports schema, not customer/business data, and excludes Supabase-managed schemas and custom roles. Keep this snapshot as a recovery reference; do not blindly run it on the live database.
+
+After reviewing the snapshot, create a proper baseline migration for a clean development database and reconcile it with the 15 incremental migrations. Validate using a separate development project. Do not run `supabase db reset --remote` against the live project.
+
+Supabase CLI reference: https://supabase.com/docs/reference/cli/introduction
+
 ## Current database design
 
 - RLS is enabled on every table in the public and private schemas.
