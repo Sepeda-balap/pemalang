@@ -6,12 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 
 type WarehouseUser = {
   id: string; email: string; fullName: string; isActive: boolean;
-  createdAt: string; lastSignInAt: string | null;
+  createdAt: string; lastSignInAt: string | null; employeeId: string | null; employeeName: string | null;
 };
+type Employee = { id: string; full_name: string };
 
 export default function UserManagement() {
   const router = useRouter();
   const [users, setUsers] = useState<WarehouseUser[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -23,6 +25,8 @@ export default function UserManagement() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [newEmployeeId, setNewEmployeeId] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
 
   const loadUsers = useCallback(async () => {
     setLoading(true); setError("");
@@ -35,14 +39,14 @@ export default function UserManagement() {
     const response = await fetch("/api/admin/warehouse-users", { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) setError(result.error ?? "Gagal memuat akun.");
-    else setUsers(result.users ?? []);
+    else { setUsers(result.users ?? []); setEmployees(result.employees ?? []); }
     setLoading(false);
   }, [router]);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
   function startEdit(user: WarehouseUser) {
-    setEditing(user); setFullName(user.fullName); setEmail(user.email); setPassword("");
+    setEditing(user); setFullName(user.fullName); setEmail(user.email); setPassword(""); setEmployeeId(user.employeeId ?? "");
     setNotice(""); setError("");
   }
 
@@ -51,11 +55,11 @@ export default function UserManagement() {
     try {
       const response = await fetch("/api/admin/warehouse-users", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create", fullName: newName, email: newEmail, password: newPassword }),
+        body: JSON.stringify({ action: "create", fullName: newName, email: newEmail, password: newPassword, employeeId: newEmployeeId }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Akun gagal dibuat.");
-      setNotice(result.message); setNewName(""); setNewEmail(""); setNewPassword(""); await loadUsers();
+      setNotice(result.message); setNewName(""); setNewEmail(""); setNewPassword(""); setNewEmployeeId(""); await loadUsers();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Terjadi kesalahan."); }
     finally { setSaving(false); }
   }
@@ -66,7 +70,7 @@ export default function UserManagement() {
     try {
       const response = await fetch("/api/admin/warehouse-users", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update", userId: editing.id, fullName, email, password }),
+        body: JSON.stringify({ action: "update", userId: editing.id, fullName, email, password, employeeId }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Perubahan gagal disimpan.");
@@ -111,6 +115,7 @@ export default function UserManagement() {
         <form onSubmit={submitCreate} className="user-form">
           <div className="field"><label>NAMA PETUGAS</label><input required value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Nama lengkap"/></div>
           <div className="field"><label>EMAIL / USERNAME LOGIN</label><input type="email" required value={newEmail} onChange={e=>setNewEmail(e.target.value)} placeholder="petugas@email.com"/></div>
+          <div className="field"><label>TAUTKAN KARYAWAN</label><select required value={newEmployeeId} onChange={e=>setNewEmployeeId(e.target.value)}><option value="">Pilih data karyawan</option>{employees.map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
           <div className="field"><label>KATA SANDI AWAL</label><input type="password" minLength={12} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Minimal 12 karakter"/></div>
           <button className="primary-btn" disabled={saving}>{saving ? "Menyimpan..." : "＋ Buat akun gudang"}</button>
         </form>
@@ -118,7 +123,7 @@ export default function UserManagement() {
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Daftar akun gudang</div><div className="panel-sub">Kata sandi tidak pernah ditampilkan. Admin dapat menggantinya.</div></div><button className="link-small" onClick={()=>void loadUsers()}>↻ Muat ulang</button></div>
         {loading ? <p className="panel-sub">Memuat daftar akun...</p> : users.length === 0 ? <p className="panel-sub">Belum ada akun petugas gudang.</p> : <div className="user-list">{users.map(user=><div className="user-row" key={user.id}>
-          <div className="user-avatar">WG</div><div className="user-info"><strong>{user.fullName || "Petugas Gudang"}</strong><span>{user.email}</span><small>{user.lastSignInAt ? "Login terakhir " + new Date(user.lastSignInAt).toLocaleString("id-ID") : "Belum pernah login"}</small></div>
+          <div className="user-avatar">WG</div><div className="user-info"><strong>{user.fullName || "Petugas Gudang"}</strong><span>{user.email}</span><small>{user.employeeName ? "Karyawan: " + user.employeeName + " · " : "Belum ditautkan · "}{user.lastSignInAt ? "Login terakhir " + new Date(user.lastSignInAt).toLocaleString("id-ID") : "Belum pernah login"}</small></div>
           <span className={user.isActive ? "status" : "status warn"}>{user.isActive ? "Aktif" : "Nonaktif"}</span>
           <button className="secondary-btn" onClick={()=>startEdit(user)}>Ubah akun</button>
           <button className="secondary-btn" disabled={saving} onClick={()=>void toggleActive(user)}>{user.isActive ? "Nonaktifkan" : "Aktifkan"}</button>
@@ -129,6 +134,7 @@ export default function UserManagement() {
         <form onSubmit={submitEdit}>
           <div className="field"><label>NAMA PETUGAS</label><input required value={fullName} onChange={e=>setFullName(e.target.value)}/></div>
           <div className="field"><label>EMAIL / USERNAME LOGIN</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div>
+          <div className="field"><label>TAUTKAN KARYAWAN</label><select value={employeeId} onChange={e=>setEmployeeId(e.target.value)}><option value="">Belum ditautkan</option>{employees.map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></div>
           <div className="field"><label>KATA SANDI BARU (OPSIONAL)</label><input type="password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/></div>
           <button className="primary-btn" disabled={saving}>{saving ? "Menyimpan..." : "Simpan perubahan"}</button>
         </form>
