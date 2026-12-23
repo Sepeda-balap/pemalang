@@ -165,6 +165,19 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
     finally { setSaving(false); }
   }
 
+  async function receiveTransfer(transferId: string) {
+    setSaving(true); setError(""); setNotice("");
+    const db = createClient();
+    try {
+      const { error: receiveError } = await db.rpc("receive_stock_transfer", { p_transfer_id: transferId });
+      if (receiveError) throw receiveError;
+      setNotice("Penerimaan transfer berhasil dikonfirmasi. Stok toko sudah diperbarui.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Transfer belum dapat diterima.");
+    } finally { setSaving(false); }
+  }
+
   const title = labels[moduleKey];
   const productName = (id: unknown) => products.find((x) => x.id === id)?.name ?? "Produk tidak ditemukan";
   const locationNameById = (id: unknown) => locations.find((x) => x.id === id)?.name ?? "Lokasi tidak ditemukan";
@@ -199,7 +212,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
 
     {moduleKey === "history" && <section className="panel"><div className="panel-head"><div><div className="panel-title">100 aktivitas terakhir</div><div className="panel-sub">Pergerakan stok berdasarkan transaksi yang diposting.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>WAKTU</th><th>PRODUK</th><th>LOKASI</th><th>JENIS</th><th>KONDISI</th><th>PERUBAHAN</th></tr></thead><tbody>{loading?<tr><td colSpan={6}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{new Date(String(r.occurred_at)).toLocaleString("id-ID")}</td><td>{productName(r.product_id)}</td><td>{locationNameById(r.location_id)}</td><td>{String(r.movement_type)}</td><td>{String(r.condition)}</td><td>{Number(r.quantity_delta)>0?"+":""}{Number(r.quantity_delta).toLocaleString("id-ID")}</td></tr>)}</tbody></table></div></section>}
 
-    {["receipts","transfers","returns"].includes(moduleKey) && <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat transaksi</div><div className="panel-sub">Status transaksi dan lokasi terkait.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>LOKASI</th><th>STATUS</th><th>WAKTU</th></tr></thead><tbody>{loading?<tr><td colSpan={4}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.receipt_no??r.transfer_no??r.return_no)}</td><td>{locationNameById(r.location_id??r.destination_location_id??r.source_store_id)}</td><td><span className="status">{statusLabel(r.status)}</span></td><td>{new Date(String(r.received_at??r.created_at??r.returned_at)).toLocaleString("id-ID")}</td></tr>)}</tbody></table></div></section>}
+    {["receipts","transfers","returns"].includes(moduleKey) && <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat transaksi</div><div className="panel-sub">Status transaksi dan lokasi terkait.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>LOKASI</th><th>STATUS</th><th>WAKTU</th><th>AKSI</th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.receipt_no??r.transfer_no??r.return_no)}</td><td>{locationNameById(r.location_id??r.destination_location_id??r.source_store_id)}</td><td><span className="status">{statusLabel(r.status)}</span></td><td>{new Date(String(r.received_at??r.created_at??r.returned_at)).toLocaleString("id-ID")}</td><td>{moduleKey==="transfers"&&r.status==="in_transit"?<button className="secondary-btn" disabled={saving} onClick={()=>void receiveTransfer(String(r.id))}>Konfirmasi diterima</button>:"-"}</td></tr>)}</tbody></table></div></section>}
 
     {moduleKey === "products" && <section className="panel"><div className="panel-head"><div><div className="panel-title">Daftar produk aktif</div><div className="panel-sub">Master produk bersama untuk penerimaan, transfer, retur, dan hadiah.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>SKU</th><th>NAMA PRODUK</th><th>SATUAN</th></tr></thead><tbody>{loading?<tr><td colSpan={3}>Memuat...</td></tr>:products.map(p=><tr key={p.id}><td>{p.sku}</td><td>{p.name}</td><td>{units.find(u=>u.id===p.base_unit_id)?.name??"-"}</td></tr>)}</tbody></table></div></section>}
 
