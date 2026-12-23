@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Teh Sepeda Balap | Sistem Distributor",
-  description: "Sistem manajemen distribusi PT Beverly International Pekalongan."
+  title: "Teh Sepeda Balap | Sistem Distribusi",
+  description: "Platform operasional usaha distribusi Teh Sepeda Balap yang bekerja sama dengan mitra produsen."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
