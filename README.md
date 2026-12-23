@@ -47,7 +47,7 @@ Aplikasi operasional untuk usaha distribusi **Teh Sepeda Balap**. Usaha ini beke
 - Akun baru otomatis mendapat role `warehouse`; UI tidak menyediakan perubahan role.
 - API manajemen akun berjalan di server dan memverifikasi sesi serta role admin sebelum menggunakan Supabase Auth Admin API.
 - Supabase secret key wajib tersedia sebagai environment server `SUPABASE_SECRET_KEY`.
-- Admin pertama yang sudah disiapkan: `bagren2024@gmail.com`. Ganti kata sandi sementara sebelum go-live.
+- Akun admin pertama disiapkan langsung di Supabase Auth. Jangan commit alamat email admin atau kata sandi ke repository. Ganti kata sandi sementara sebelum go-live.
 
 ## Keamanan
 
