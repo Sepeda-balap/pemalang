@@ -1,41 +1,49 @@
-# Sistem Manajemen Distributor — Kebutuhan v1
+# Sistem Manajemen Distribusi Teh Sepeda Balap — Kebutuhan v1
 
-## Status
-- Tahap: analisis kebutuhan dan rancangan database.
-- Repository ini menjadi sumber utama kode, skema, keputusan teknis, dan catatan pengujian.
-- Database produksi Supabase belum dibuat/dijalankan dari ChatGPT; migration SQL harus ditinjau dan dieksekusi pada proyek Supabase yang benar.
+## Identitas usaha
+- Nama operasional: Teh Sepeda Balap.
+- Usaha distribusi bekerja sama dengan PT Beverly International Pekalongan sebagai mitra produsen/pemasok.
+- Usaha distribusi dan aplikasi ini bukan milik PT Beverly International.
+- Website publik menggunakan narasi usaha distribusi dan menyebut hubungan dengan mitra secara tepat, bukan mengesankan sebagai website resmi mitra.
 
-## Keputusan bisnis yang telah disepakati
-1. Usaha distributor.
-2. Satu gudang pusat dan beberapa toko.
-3. Toko menggunakan model konsinyasi: stok yang dikirim ke toko tetap milik usaha sampai terjual.
-4. Tiga akun aplikasi: satu owner/admin dan dua petugas gudang. Sales dan sopir tidak mempunyai akun.
-5. Petugas gudang hanya memakai UI gudang. Mereka mencatat jenis barang dan jumlah, bukan harga.
-6. Hanya admin dapat melihat dan mengisi harga beli, harga jual, HPP, nilai persediaan, margin, dan laba rugi.
-7. Barang tidak membutuhkan tanggal kedaluwarsa atau nomor batch.
-8. Barang masuk dicatat petugas berdasarkan produk dan jumlah. Transaksi menunggu admin mengisi harga beli dan harga jual per penerimaan. Stok baru diposting setelah penetapan harga admin.
-9. Master barang menyimpan identitas barang, kategori, dan satuan; harga transaksi disimpan per penerimaan karena harga beli dapat berubah.
-10. Barang reject dan rusak tetap dilacak terpisah dari stok layak jual.
-11. Barang hadiah memakai master barang reguler yang sama. Pengeluaran hadiah mengurangi stok, tidak menghasilkan omzet, dan biaya modalnya dibebankan sebagai biaya promosi/hadiah.
-12. Barang dari gudang pusat dapat dipindahkan ke toko konsinyasi. Pengiriman bukan penjualan.
-13. Toko melaporkan jumlah barang yang benar-benar terjual. Penjualan diakui pada saat penjualan toko dilaporkan.
+## Keputusan bisnis
+1. Usaha distributor dengan satu gudang pusat dan beberapa toko.
+2. Toko menggunakan model konsinyasi: stok yang dikirim ke toko tetap milik usaha sampai terjual.
+3. Tiga akun aplikasi awal: satu owner/admin dan dua petugas gudang. Sales dan sopir tidak mempunyai akun.
+4. Admin dapat membuat akun gudang, mengganti email/username login, mereset kata sandi, serta mengaktifkan atau menonaktifkan akun.
+5. Username login menggunakan email Supabase Auth.
+6. Akun gudang baru otomatis memiliki role \`warehouse\`; tidak ada fungsi bagi petugas untuk menaikkan role sendiri.
+7. Petugas gudang hanya memakai UI gudang dan mencatat jenis barang, jumlah, lokasi serta kondisi, bukan harga.
+8. Hanya admin dapat melihat/mengisi harga beli, harga jual, HPP, nilai persediaan, margin, payroll, dan laba rugi.
+9. Barang tidak membutuhkan tanggal kedaluwarsa atau nomor batch.
+10. Barang masuk dicatat petugas berdasarkan produk dan jumlah. Admin mengisi harga beli dan harga jual per penerimaan. Stok baru diposting setelah penetapan harga admin.
+11. Barang reject dan rusak tetap dilacak terpisah dari stok layak jual.
+12. Barang hadiah memakai master barang reguler yang sama. Pengeluaran hadiah mengurangi stok, tidak menghasilkan omzet, dan biaya modalnya dibebankan sebagai biaya promosi/hadiah.
+13. Transfer ke toko bukan penjualan. Penjualan diakui ketika toko melaporkan barang benar-benar terjual.
 14. Retur toko dicatat petugas berdasarkan jumlah dan kondisi; admin mengelola dampak harga, piutang/setoran, dan keuangan.
-15. Penjualan sales dan aktivitas sopir/gudang dapat menjadi dasar insentif, tetapi detail gaji untuk sementara dapat diinput manual oleh admin.
-16. Penggajian bulanan.
-17. Fitur persetujuan transaksi dan foto bukti tidak termasuk kebutuhan awal.
+15. Penggajian bulanan; komponen payroll awal dapat diinput manual admin.
 
 ## Peran dan batas data
 ### Admin/Owner
-- Mengelola master barang, supplier, toko, karyawan, dan pengguna.
-- Menetapkan harga beli dan harga jual setiap penerimaan.
+- Akses seluruh modul dan laporan.
+- Mengelola master barang, supplier, toko, karyawan, pengguna, serta akun gudang.
+- Menetapkan harga beli/jual per penerimaan.
 - Mengelola laporan penjualan toko, setoran, biaya, kas, gaji, dan insentif.
-- Melihat seluruh nilai persediaan, HPP, margin, dan laporan laba rugi.
+- Melihat nilai persediaan, HPP, margin, dan laporan laba rugi.
 
 ### Petugas gudang
-- Melihat data identitas barang dan kuantitas.
-- Mencatat penerimaan barang (jenis dan jumlah).
-- Mencatat transfer gudang ke toko, retur toko, reject, rusak, dan stok opname sesuai kewenangan lokasi.
-- Tidak boleh membaca atau mengubah harga/biaya/margin/laporan laba rugi. Pembatasan wajib diterapkan di database/API, bukan hanya menyembunyikan kolom UI.
+- Melihat identitas produk dan kuantitas.
+- Mencatat penerimaan, transfer, retur, reject/rusak, dan stok opname sesuai kewenangan.
+- Tidak boleh membaca atau mengubah harga/biaya/margin/laporan laba rugi.
+- Tidak boleh membuat pengguna, mengubah role, atau mengelola kredensial pengguna lain.
+
+## Alur akun
+1. Admin pertama dibuat melalui Supabase Auth Dashboard menggunakan email sementara \`bagren2024@gmail.com\`.
+2. Owner menjalankan SQL bootstrap yang disimpan di \`supabase/setup/first-admin.sql\` untuk mengubah role profil menjadi admin.
+3. Admin masuk ke \`/admin/pengguna\`.
+4. Admin membuat dua akun gudang dengan email dan kata sandi awal.
+5. Admin dapat mengganti email login, mereset kata sandi, mengubah nama, serta menonaktifkan/mengaktifkan akun.
+6. Endpoint akun wajib memvalidasi sesi dan role admin di server; secret key hanya berada di environment server.
 
 ## Alur operasional
 ### Penerimaan barang
@@ -57,51 +65,25 @@
 - Barang baik masuk stok tersedia lokasi penerima.
 - Barang reject masuk stok reject.
 - Barang rusak masuk stok rusak.
-- Retur penjualan pelanggan harus dibedakan dari pengembalian stok konsinyasi yang belum terjual. Keduanya memiliki perlakuan akuntansi berbeda.
+- Retur penjualan pelanggan harus dibedakan dari pengembalian stok konsinyasi yang belum terjual.
 
 ### Hadiah
 - Pengeluaran hadiah memakai produk yang sama dengan barang reguler, tetapi tipe transaksi = hadiah.
 - Stok berkurang, omzet tidak bertambah.
 - Nilai modalnya dicatat sebagai biaya promosi/hadiah.
-- Catat toko/pelanggan/penerima, sales terkait, jumlah, tanggal, dan alasan bila tersedia.
 
 ## Aturan stok dan akuntansi
 - Stok dihitung dari ledger pergerakan barang, bukan diedit langsung.
 - Stok dipisahkan per lokasi dan kondisi: baik, reject, rusak.
 - Transfer antar lokasi bukan penjualan dan tidak mengubah total persediaan usaha.
-- Penjualan konsinyasi diakui saat barang benar-benar terjual, bukan saat dikirim ke toko.
-- Pembelian barang yang belum terjual tetap menjadi persediaan, bukan langsung seluruhnya menjadi beban.
-- HPP memakai metode rata-rata tertimbang (weighted average); detail implementasi dan cakupan rata-rata per lokasi perlu divalidasi sebelum posting transaksi pertama.
-- Laporan laba rugi memuat penjualan bersih, HPP, laba kotor, biaya hadiah/promosi, kerugian barang rusak, gaji, biaya operasional, dan laba bersih.
-- Laporan laba rugi dipisahkan dari arus kas. Piutang/setoran dan pembayaran supplier dicatat terpisah.
+- Penjualan konsinyasi diakui saat barang benar-benar terjual.
+- Pembelian yang belum terjual tetap menjadi persediaan.
+- HPP direncanakan menggunakan weighted average; aturan cakupan rata-rata harus divalidasi sebelum transaksi pertama.
+- Laba rugi memuat penjualan bersih, HPP, laba kotor, biaya hadiah/promosi, kerugian barang rusak, gaji, biaya operasional, dan laba bersih.
+- Laporan laba rugi dipisahkan dari arus kas.
 
-## Modul aplikasi
-1. Dashboard owner.
-2. Master barang, kategori, satuan.
-3. Master lokasi: gudang pusat dan toko.
-4. Supplier dan penerimaan barang dengan penetapan harga admin.
-5. Transfer stok konsinyasi.
-6. Laporan penjualan toko dan setoran.
-7. Retur toko dan retur pelanggan.
-8. Stok tersedia/reject/rusak dan stok opname.
-9. Pengeluaran hadiah/promosi.
-10. Data karyawan, aktivitas sales/sopir/petugas gudang.
-11. Penggajian bulanan dengan komponen manual dan insentif.
-12. Kas, bank, biaya, piutang, utang.
-13. Laporan stok, penjualan, kinerja karyawan, dan laba rugi.
-
-## Hal yang masih perlu dikonfirmasi sebelum skema produksi final
-- Daftar toko dan apakah setiap toko punya petugas pencatat tersendiri atau laporan selalu disampaikan ke admin.
-- Satuan dan konversi produk (misalnya dus ke pcs, karton ke botol).
-- Apakah toko menyerahkan setoran harian/mingguan dan apakah boleh ada piutang.
-- Alur pembayaran supplier: tunai, tempo, atau keduanya.
-- Cara pencatatan stok awal saat go-live.
-- Dasar retur pelanggan dan apakah barang baik dapat langsung dijual kembali.
-- Aturan final perhitungan weighted average dan biaya barang rusak.
-- Detail formula dari workbook penggajian lama akan dipetakan sebelum modul payroll final.
-
-## Stack yang direncanakan
-- Frontend: Next.js + TypeScript.
-- Database/API/Auth: Supabase PostgreSQL + Supabase Auth + Row Level Security.
-- Hosting frontend: layanan free tier yang sesuai batas penggunaan.
-- Repository: GitHub sebagai sumber utama.
+## Status modul
+1. Dashboard owner dan gudang: scaffold.
+2. Login Supabase: implemented.
+3. Manajemen akun gudang: implemented server route/UI; requires server secret configuration and test.
+4. Master barang, lokasi, supplier, penerimaan, transfer, penjualan toko, retur, payroll, keuangan dan laporan: planned/in progress.
