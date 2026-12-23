@@ -17,7 +17,9 @@ const modules = {
 export default async function AdminModulePage({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   const moduleKey = modules[module as keyof typeof modules];
-  if (!moduleKey) notFound();
+  const isFinance = module === "keuangan";
+  const isPayroll = module === "karyawan";
+  if (!moduleKey && !isFinance && !isPayroll) notFound();
   return <div className="shell"><aside className="sidebar">
     <a className="brand" href="/admin"><div className="brand-mark">SB</div><div className="brand-copy"><div className="brand-name">TEH SEPEDA BALAP</div><div className="brand-sub">ADMIN CONTROL CENTER</div></div></a>
     <div><div className="nav-label">MANAJEMEN UTAMA</div><nav className="nav">
