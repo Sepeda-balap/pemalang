@@ -8,7 +8,7 @@ export async function createServerSupabaseClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Supabase environment variables are missing.");
 
-  return createServerClient<Database>(url, key, {
+  return createServerClient<Database, "public">(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
