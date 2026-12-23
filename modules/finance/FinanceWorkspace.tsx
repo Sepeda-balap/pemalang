@@ -19,6 +19,7 @@ export default function FinanceWorkspace() {
   const [ap,setAp]=useState<Row[]>([]);
   const [expenses,setExpenses]=useState<Row[]>([]);
   const [settlements,setSettlements]=useState<Row[]>([]);
+  const [supplierPayments,setSupplierPayments]=useState<Row[]>([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -60,12 +61,13 @@ export default function FinanceWorkspace() {
       db.from("admin_payable_balances").select("supplier_id,supplier_name,outstanding").order("supplier_name"),
       db.from("admin_expense_records").select("id,expense_date,category,description,amount,payment_method,created_at").order("expense_date",{ascending:false}).limit(30),
       db.from("admin_cash_settlements").select("id,store_location_id,settlement_date,amount,payment_method,notes").order("settlement_date",{ascending:false}).limit(30),
+      db.from("admin_supplier_payments").select("id,supplier_id,supplier_name,payment_date,amount,payment_method,notes").order("payment_date",{ascending:false}).limit(30),
     ]);
     const failed=results.find(x=>x.error);
     if(failed?.error)setError(failed.error.message);
     setStores((results[0].data??[]) as Row[]);setSuppliers((results[1].data??[]) as Row[]);setEmployees((results[2].data??[]) as Row[]);
     setPl((results[3].data??[]) as Row[]);setCash((results[4].data??[]) as Row[]);setAr((results[5].data??[]) as Row[]);
-    setAp((results[6].data??[]) as Row[]);setExpenses((results[7].data??[]) as Row[]);setSettlements((results[8].data??[]) as Row[]);
+    setAp((results[6].data??[]) as Row[]);setExpenses((results[7].data??[]) as Row[]);setSettlements((results[8].data??[]) as Row[]);setSupplierPayments((results[9].data??[]) as Row[]);
     setLoading(false);
   },[router]);
   useEffect(()=>{void load();},[load]);
@@ -178,6 +180,7 @@ export default function FinanceWorkspace() {
       <div className="table-wrap"><table className="table"><thead><tr><th>TANGGAL</th><th>JENIS</th><th>KETERANGAN</th><th>NILAI</th><th>METODE</th></tr></thead><tbody>
         {expenses.map(x=><tr key={String(x.id)}><td>{String(x.expense_date)}</td><td>Biaya · {String(x.category)}</td><td>{String(x.description??"-")}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
         {settlements.map(x=><tr key={String(x.id)}><td>{String(x.settlement_date)}</td><td>Setoran toko</td><td>{String(stores.find(s=>s.id===x.store_location_id)?.name??"Toko")}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
+        {supplierPayments.map(x=><tr key={String(x.id)}><td>{String(x.payment_date)}</td><td>Pembayaran pemasok</td><td>{String(x.supplier_name)}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
       </tbody></table></div>
     </section>
   </div>;
