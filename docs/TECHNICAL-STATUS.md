@@ -47,13 +47,13 @@
 - Opening stock records quantity and cost basis; gifts reduce stock and book cost to promotion expense.
 - Warehouse profiles can be linked to employee records; an admin-only activity view aggregates stock movements by linked account.
 - Authenticated users can execute selected public RPCs, but each privileged function checks `private.is_admin()` or the allowed app role. These are intentional role-checked SECURITY DEFINER endpoints.
-- Supabase advisor warnings still include leaked-password protection disabled. Enable it in Supabase Auth settings before go-live. Informational unindexed-FK findings remain for later indexing review.
+- Supabase advisor warnings still include leaked-password protection disabled. Enable it in Supabase Auth settings before go-live. Informational unindexed-FK findings remain for later indexing review. Recharts 2.15.4 and ESLint 9.39.5 emit deprecation notices but are not flagged as vulnerabilities by the current npm audit.
 - Multiple permissive read-policy findings were addressed by splitting admin write policies from shared read policies.
-- The initial schema migration source is still missing from the repository, so a clean database cannot yet be provisioned solely from the committed migration folder.
+- The initial schema migration source is still missing from the repository, so a clean database cannot yet be provisioned solely from the committed migration folder. The other 15 applied migrations have source files whose timestamps now match the Supabase migration history.
 
 ## Web application
 
-- Next.js 15 + React 19 + TypeScript.
+- Next.js 15.5.31 + React 19 + TypeScript.
 - Public landing page, login, admin dashboard and warehouse dashboard.
 - Modular feature workspaces:
   - Inventory operations: products, locations, receipts, transfers, returns and movement history.
@@ -70,7 +70,7 @@
 
 ## Verification status
 
-- GitHub Actions production build passed after the feature modules and generated database types were committed (code commit 3ea104bf).
+- GitHub Actions production build passed on commit d64628d6 using Node.js 22 and Next.js 15.5.31. The workflow also runs `npm audit`; the latest run reported 0 vulnerabilities after overriding PostCSS to 8.5.35.
 - Database smoke test passed in a rolled-back transaction for receipt -> pricing/posting -> dispatch -> store receipt -> actual sale -> store return. Expected store quantity, revenue and COGS were checked.
 - A follow-up query confirmed the temporary stock/sales test records were rolled back; no test transactions remain.
 - Database catalog checks confirmed RLS is enabled on every table in public/private schemas.
