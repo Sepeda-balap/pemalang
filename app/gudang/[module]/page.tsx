@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import OperationsModule from "@/components/operations-module";
+import OperationsModule from "@/modules/inventory/OperationsModule";
 
 const modules = {
   "barang-masuk": "receipts",
