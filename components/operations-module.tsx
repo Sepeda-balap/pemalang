@@ -181,7 +181,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   const title = labels[moduleKey];
   const productName = (id: unknown) => products.find((x) => x.id === id)?.name ?? "Produk tidak ditemukan";
   const locationNameById = (id: unknown) => locations.find((x) => x.id === id)?.name ?? "Lokasi tidak ditemukan";
-  const statusLabel = (value: unknown) => ({ pending_pricing: "Menunggu harga", draft: "Draft", in_transit: "Dalam perjalanan", received: "Diterima", posted: "Diposting", cancelled: "Dibatalkan" }[String(value)] ?? String(value ?? "-"));
+  const statusLabel = (value: unknown) => (({ pending_pricing: "Menunggu harga", draft: "Draft", in_transit: "Dalam perjalanan", received: "Diterima", posted: "Diposting", cancelled: "Dibatalkan" } as Record<string, string>)[String(value)] ?? String(value ?? "-"));
   const canSubmit = ["products", "locations", "receipts", "transfers", "returns"].includes(moduleKey);
 
   return <div className="main">
