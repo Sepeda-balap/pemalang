@@ -145,8 +145,10 @@ export async function POST(request: NextRequest) {
     }
     if (Object.keys(attributes).length === 0 && Object.keys(profileUpdates).length === 0) return NextResponse.json({ error: "Tidak ada perubahan yang diminta." }, { status: 400 });
 
-    const { error } = await access.admin.auth.admin.updateUserById(userId, attributes);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (Object.keys(attributes).length > 0) {
+      const { error } = await access.admin.auth.admin.updateUserById(userId, attributes);
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     if (Object.keys(profileUpdates).length > 0) {
       const { error: updateError } = await access.admin.from("profiles").update(profileUpdates).eq("user_id", userId);
       if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
