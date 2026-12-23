@@ -143,7 +143,6 @@ export async function POST(request: NextRequest) {
       await access.admin.from("profiles").update({ is_active: !isActive }).eq("user_id", userId);
       return NextResponse.json({ error: authError.message }, { status: 400 });
     }
-    if (!isActive) await access.admin.auth.admin.signOut(userId, "global");
     return NextResponse.json({ ok: true, message: isActive ? "Akun diaktifkan." : "Akun dinonaktifkan." });
   }
 
