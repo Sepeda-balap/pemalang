@@ -15,7 +15,7 @@ Aplikasi operasional untuk usaha distribusi **Teh Sepeda Balap**. Usaha ini beke
 2. Salin `.env.example` menjadi `.env.local`.
 3. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 4. Isi `SUPABASE_SECRET_KEY` pada environment server saja. Jangan pernah memakai awalan `NEXT_PUBLIC_`, mengirimkannya ke browser, atau commit nilainya.
-5. Jalankan `npm install`, lalu `npm run dev`.
+5. Jalankan `npm ci`, lalu `npm run dev`. Lockfile sudah dikomit agar instalasi konsisten.
 6. Buka http://localhost:3000.
 
 ## Rute aplikasi
