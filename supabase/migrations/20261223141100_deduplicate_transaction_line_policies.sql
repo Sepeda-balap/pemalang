@@ -1,0 +1,3 @@
+drop policy if exists receipt_lines_read_authenticated on public.goods_receipt_lines;
+drop policy if exists transfer_lines_read_authenticated on public.stock_transfer_lines;
+drop policy if exists store_return_lines_read_authenticated on public.store_return_lines;
