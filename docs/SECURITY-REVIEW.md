@@ -20,6 +20,11 @@
 
 The advisor's security, performance and health checks completed. No other warning-level issue was returned in the latest warning-severity scan. Informational unindexed-foreign-key findings should be reviewed as transaction volume grows.
 
+## Dependency audit
+
+- GitHub Actions ran `npm audit` on 2026-12-23 and reported **0 vulnerabilities** after pinning Next.js 15.5.31 and overriding PostCSS to 8.5.35.
+- Recharts 2.15.4 and ESLint 9.39.5 still emit deprecation notices; they are not reported as vulnerabilities by the current audit. Plan the Recharts v3 and ESLint maintenance upgrades separately.
+
 ## Required pre-production tests
 
 - Log in with the real admin and two distinct warehouse accounts.
