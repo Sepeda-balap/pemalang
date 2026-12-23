@@ -4,7 +4,7 @@ Aplikasi operasional untuk usaha distribusi **Teh Sepeda Balap**. Usaha ini beke
 
 ## Stack
 
-- Next.js 15 + React 19 + TypeScript
+- Next.js 15.5.31 + React 19 + TypeScript
 - Supabase PostgreSQL 17 + Auth + Row Level Security
 - Supabase JS / SSR
 - Modular monolith: satu aplikasi, fitur dipisahkan per domain
@@ -72,4 +72,4 @@ Aplikasi operasional untuk usaha distribusi **Teh Sepeda Balap**. Usaha ini beke
 - [ ] Recover baseline migration agar dapat replay dari database kosong.
 - [ ] Backup/restore drill dan final reconciliation sebelum transaksi live.
 
-Lihat `docs/TECHNICAL-STATUS.md`, `docs/MODULAR-ARCHITECTURE.md`, `docs/GO-LIVE-CHECKLIST.md`, dan `docs/DEPLOYMENT.md`.
+Lihat `docs/TECHNICAL-STATUS.md`, `docs/MODULAR-ARCHITECTURE.md`, `docs/SECURITY-REVIEW.md`, `docs/ACCEPTANCE-TEST-PLAN.md`, `docs/GO-LIVE-CHECKLIST.md`, dan `docs/DEPLOYMENT.md`.
