@@ -73,3 +73,10 @@ Aplikasi operasional untuk usaha distribusi **Teh Sepeda Balap**. Usaha ini beke
 - [ ] Backup/restore drill dan final reconciliation sebelum transaksi live.
 
 Lihat `docs/TECHNICAL-STATUS.md`, `docs/MODULAR-ARCHITECTURE.md`, `docs/SECURITY-REVIEW.md`, `docs/ACCEPTANCE-TEST-PLAN.md`, `docs/GO-LIVE-CHECKLIST.md`, dan `docs/DEPLOYMENT.md`.
+
+
+## Production
+
+Website: https://pemalang-distributor.vercel.app
+
+Status penerbitan dan persyaratan sebelum operasional penuh: `docs/PRODUCTION-DEPLOYMENT-2026-12-23.md`.
