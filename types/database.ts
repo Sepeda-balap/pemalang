@@ -538,6 +538,13 @@ export type Database = {
             foreignKeyName: "gift_issues_sales_employee_id_fkey"
             columns: ["sales_employee_id"]
             isOneToOne: false
+            referencedRelation: "admin_employee_activity"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "gift_issues_sales_employee_id_fkey"
+            columns: ["sales_employee_id"]
+            isOneToOne: false
             referencedRelation: "employees"
             referencedColumns: ["id"]
           },
@@ -899,6 +906,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          employee_id: string | null
           full_name: string
           is_active: boolean
           role: string
@@ -908,6 +916,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          employee_id?: string | null
           full_name?: string
           is_active?: boolean
           role?: string
@@ -916,13 +925,29 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          employee_id?: string | null
           full_name?: string
           is_active?: boolean
           role?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "admin_employee_activity"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "profiles_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_transfer_lines: {
         Row: {
@@ -1364,6 +1389,20 @@ export type Database = {
           },
         ]
       }
+      admin_employee_activity: {
+        Row: {
+          account_active: boolean | null
+          account_name: string | null
+          auth_user_id: string | null
+          employee_code: string | null
+          employee_id: string | null
+          employee_name: string | null
+          last_activity: string | null
+          movement_count: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       admin_employee_advances: {
         Row: {
           advance_date: string | null
@@ -1377,6 +1416,13 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "employee_advances_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "admin_employee_activity"
+            referencedColumns: ["employee_id"]
+          },
           {
             foreignKeyName: "employee_advances_employee_id_fkey"
             columns: ["employee_id"]
@@ -1419,6 +1465,13 @@ export type Database = {
           related_employee_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "financial_expenses_related_employee_id_fkey"
+            columns: ["related_employee_id"]
+            isOneToOne: false
+            referencedRelation: "admin_employee_activity"
+            referencedColumns: ["employee_id"]
+          },
           {
             foreignKeyName: "financial_expenses_related_employee_id_fkey"
             columns: ["related_employee_id"]
@@ -1525,6 +1578,13 @@ export type Database = {
           status?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "payroll_records_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "admin_employee_activity"
+            referencedColumns: ["employee_id"]
+          },
           {
             foreignKeyName: "payroll_records_employee_id_fkey"
             columns: ["employee_id"]
