@@ -1,57 +1,59 @@
 # Technical Status — 2026-12-23
 
 ## Supabase project
-- Name: \`pemalang\`
-- Ref: \`jicnntchudqpogrllyga\`
-- Region: \`ap-southeast-1\` (Singapore)
+- Name: pemalang
+- Ref: jicnntchudqpogrllyga
+- Region: ap-southeast-1 (Singapore)
 - PostgreSQL: 17
-- Status: \`ACTIVE_HEALTHY\`
-- URL: \`https://jicnntchudqpogrllyga.supabase.co\`
+- Status: active and healthy
 
 ## Business identity
 - Teh Sepeda Balap is the distribution business represented by this application.
 - It cooperates with PT Beverly International Pekalongan as a producer/supplier partner.
 - The distribution business and this application are not owned by PT Beverly International.
-- Public landing page and dashboard labels have been updated to avoid implying corporate ownership.
 
 ## Applied migrations
-1. \`20261223134512_initial_distributor_schema\`
-2. \`20261223135332_secure_inventory_workflows\`
-3. \`20261223135714_fix_grants_returns_and_indexes\`
-4. \`20261223140009_lock_transaction_headers_and_lines\`
-5. \`20261223140014_deduplicate_transaction_line_policies\`
+1. 20261223134512_initial_distributor_schema
+2. 20261223135332_secure_inventory_workflows
+3. 20261223135714_fix_grants_returns_and_indexes
+4. 20261223140009_lock_transaction_headers_and_lines
+5. 20261223140014_deduplicate_transaction_line_policies
+6. 20261223141705_secure_stock_balances_view
+7. 20261223142016_enforce_consignment_transfer_locations
 
 ## Database and security
-- RLS enabled on 24 tables across public/private schemas.
-- Financial prices and payroll data are in private schema; browser authenticated role has no direct SELECT on receipt prices.
-- New Auth users default to role \`warehouse\`.
-- \`private.current_app_role()\` checks active profile state; deactivated users lose application-level RLS access.
-- Transaction state changes use role-checked RPCs.
-- Four authenticated-callable SECURITY DEFINER workflow RPCs remain flagged by Supabase Advisor intentionally; each validates application role internally.
-- Initial migration SQL source is still missing from repository; see \`supabase/migrations/README.md\`.
+- RLS is enabled on 24 operational and financial tables across public/private schemas.
+- Financial price and payroll tables are private and protected by admin-only RLS.
+- The stock balance view uses security_invoker=true, preserving the caller's rights and underlying RLS.
+- Transfer RPCs enforce central-warehouse to consignment-store direction, check available quantities, and deny anonymous execution.
+- Live privilege checks confirmed authenticated users cannot directly SELECT private payroll, receipt purchase prices, sale prices, or financial expenses.
+- The original baseline migration SQL is still not fully reconstructed in the repository. The migration history is therefore not yet replayable from a clean database without recovering that baseline.
 
 ## Web app
 - Next.js 15 + React 19 + TypeScript.
-- \`/\`: public landing page for Teh Sepeda Balap distribution business.
-- \`/login\`: email/password login and role-based redirect.
-- \`/admin\`: owner/admin dashboard.
-- \`/admin/pengguna\`: admin-only warehouse account management UI.
-- \`/gudang\`: quantity-only warehouse dashboard.
-- Branding describes PT Beverly International as a cooperation partner, not the owner of the distribution business.
+- Public landing page, login, admin dashboard, warehouse dashboard, and admin warehouse-user management exist.
+- Shared modular operations workspace and role-specific route shells are committed.
+- Admin modules: products, stock, locations, goods receipts, receipt pricing, transfers, returns, and warehouse account management.
+- Warehouse modules: goods receipts, dispatch to stores, store returns, stock balances, and movement history.
+- Goods receipts remain pending until admin supplies purchase/selling prices and posts them.
+- Transfer dispatch and receipt confirmation are separate steps; a transfer is not a sale.
+- Supabase secret credentials remain server-side in the account management API.
 
-## Warehouse account management
-- Added \`lib/supabase/server.ts\` cookie-aware server client.
-- Added \`app/api/admin/warehouse-users/route.ts\`.
-- Added \`app/admin/pengguna/page.tsx\`.
-- Admin-only server API verifies current user with \`auth.getUser()\`, then checks active \`profiles.role = admin\`.
-- API uses Supabase Auth Admin methods only on the server to create warehouse accounts, update email/password, and ban/unban users.
-- New accounts are fixed to \`warehouse\`; API rejects changes to non-warehouse target profiles and rejects self-targeting.
-- \`SUPABASE_SECRET_KEY\` must be configured in hosting environment. It must never use a \`NEXT_PUBLIC_\` prefix and must never be committed.
-- The initial admin email requested is \`bagren2024@gmail.com\`. No Auth users existed at the time of implementation. Owner must create this Auth user through Supabase Dashboard and run \`supabase/setup/first-admin.sql\` to promote the profile to admin.
-- UI/API code is committed but not yet production-verified. CI must pass, and create/update/deactivate/reactivate flows must be tested using real admin and warehouse accounts.
+## Verification status
+- GitHub Actions dependency installation succeeded.
+- The first production build compiled application bundles but failed during TypeScript validation because the Supabase SSR cookie callback had an implicit any parameter.
+- The callback has been annotated with the Supabase SSR CookieOptions type; a new CI run is required to verify the fix.
+- Transfer RPC changes were applied to the live database and verified: authenticated execution allowed, anonymous execution denied.
+- Operational workflows have not yet been tested end-to-end with real admin and warehouse sessions.
 
-## Known limitations
-- Dashboard and login exist, but most operational links remain placeholders.
-- Sales posting, accounting journals, weighted-average HPP, gift expense posting, damaged-stock write-off and P&L reporting are not implemented.
-- Unit conversion is not yet normalized in stock ledger.
-- No production transactions should be entered until end-to-end transaction forms, role-isolation tests and accounting invariants are completed.
+## Not ready for production
+- Store sales entry and posting with inventory/COGS recognition.
+- Weighted-average inventory costing and double-entry journals.
+- Consignment settlements, cash/bank, receivables/payables, expenses, P&L and cashflow.
+- Gift issue and promotional expense posting.
+- Employee master, payroll entry and payroll reporting.
+- Full multi-line transaction forms, correction/reversal workflows, audit trail, and backup/restore drill.
+- Production hosting, environment secrets, Auth redirect URLs, and domain.
+- Complete role-isolation and integration test suite.
+
+See docs/MODULAR-ARCHITECTURE.md and docs/GO-LIVE-CHECKLIST.md.
