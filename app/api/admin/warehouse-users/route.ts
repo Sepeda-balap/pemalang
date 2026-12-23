@@ -44,7 +44,7 @@ export async function GET() {
     .from("profiles").select("user_id,full_name,role,is_active,employee_id");
   if (profilesError) return NextResponse.json({ error: profilesError.message }, { status: 400 });
 
-  const { data: employees, error: employeesError } = await access.admin.from("employees").select("id,full_name");
+  const { data: employees, error: employeesError } = await access.admin.from("employees").select("id,full_name").eq("is_active",true);
   if (employeesError) return NextResponse.json({ error: employeesError.message }, { status: 400 });
   const employeeById = new Map((employees ?? []).map((employee) => [employee.id, employee.full_name]));
   const profileById = new Map((profiles ?? []).map((profile) => [profile.user_id, profile]));
