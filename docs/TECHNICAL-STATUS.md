@@ -70,7 +70,7 @@
 
 ## Verification status
 
-- GitHub Actions production build passed on commit d64628d6 using Node.js 22 and Next.js 15.5.31. The workflow also runs `npm audit`; the latest run reported 0 vulnerabilities after overriding PostCSS to 8.5.35.
+- GitHub Actions production build passed on commit 9b682f90 using Node.js 22, `npm ci`, Next.js 15.5.31 and the committed npm lockfile. The workflow runs `npm audit` and gates high-severity findings; the latest run reported 0 vulnerabilities after overriding PostCSS to 8.5.35.
 - Database smoke test passed in a rolled-back transaction for receipt -> pricing/posting -> dispatch -> store receipt -> actual sale -> store return. Expected store quantity, revenue and COGS were checked.
 - A follow-up query confirmed the temporary stock/sales test records were rolled back; no test transactions remain.
 - Database catalog checks confirmed RLS is enabled on every table in public/private schemas.
