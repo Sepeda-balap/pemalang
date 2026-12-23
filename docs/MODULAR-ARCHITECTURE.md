@@ -33,6 +33,7 @@ docs/                    Requirements, technical status, go-live and architectur
 - **Feature modules:** inventory, consignment, finance, payroll, identity and access.
 - **Transactional domain logic:** PostgreSQL RPCs for multi-row stock and financial operations. These functions validate roles and execute atomically.
 - **Infrastructure:** Supabase Auth, PostgreSQL, RLS, private schema, and server-only Auth Admin API.
+- `types/database.ts` is a generated schema reference; client generic wiring is deferred until the Supabase type shape is normalized across public/private schemas.
 
 The current feature components still call Supabase through the browser client for reads and simple form operations. Multi-row operations that must stay consistent are delegated to database RPCs. A dedicated per-module service layer can be extracted as the codebase grows; it is not necessary to introduce microservices now.
 
