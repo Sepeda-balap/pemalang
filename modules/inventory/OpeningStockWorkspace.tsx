@@ -14,7 +14,6 @@ export default function OpeningStockWorkspace(){
  const [products,setProducts]=useState<Product[]>([]);
  const [locations,setLocations]=useState<Location[]>([]);
  const [rows,setRows]=useState<Row[]>([]);
- const [unitId,setUnitId]=useState("");
  const [productId,setProductId]=useState("");
  const [locationId,setLocationId]=useState("");
  const [quantity,setQuantity]=useState("1");
