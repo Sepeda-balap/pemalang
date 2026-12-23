@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import OperationsModule from "@/components/operations-module";
+import OperationsModule from "@/modules/inventory/OperationsModule";
 import FinanceWorkspace from "@/modules/finance/FinanceWorkspace";
 import PayrollWorkspace from "@/modules/payroll/PayrollWorkspace";
 import OpeningStockWorkspace from "@/modules/inventory/OpeningStockWorkspace";
