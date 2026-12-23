@@ -9,3 +9,6 @@ button,input,select{font:inherit}
 .price-inputs label{display:grid;gap:6px;color:var(--muted);font-size:10px}
 .price-inputs input{padding:10px;border:1px solid #dfe5dc;border-radius:9px;min-width:0}
 @media(max-width:650px){.price-inputs{grid-template-columns:1fr}}
+
+.action-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:650px){.action-row{flex-direction:column;align-items:stretch}}
