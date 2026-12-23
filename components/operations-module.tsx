@@ -8,6 +8,7 @@ type Role = "admin" | "warehouse";
 type ModuleKey = "products" | "stock" | "locations" | "receipts" | "pricing" | "transfers" | "returns" | "history" | "sales";
 type Product = { id: string; sku: string; name: string; base_unit_id: string | null };
 type Unit = { id: string; code: string; name: string };
+type Supplier = { id: string; name: string };
 type Location = { id: string; code: string; name: string; location_type: string };
 type Row = Record<string, unknown>;
 const labels: Record<ModuleKey, { title: string; description: string }> = {
@@ -26,6 +27,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   const [destinationId, setDestinationId] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [storeId, setStoreId] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [salePrice, setSalePrice] = useState("");
   const [discount, setDiscount] = useState("0");
   const [receiptPrices, setReceiptPrices] = useState<Record<string, { purchase: string; selling: string }>>({});
@@ -56,13 +59,14 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
     const { data: profile } = await db.from("profiles").select("role,is_active").eq("user_id", user.id).single();
     if (!profile?.is_active) { await db.auth.signOut(); router.replace("/login"); return; }
     if (profile.role !== role) { router.replace(profile.role === "admin" ? "/admin" : "/gudang"); return; }
-    const [p, u, l] = await Promise.all([
+    const [p, u, l, s] = await Promise.all([
       db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
       db.from("units").select("id,code,name").order("name"),
       db.from("locations").select("id,code,name,location_type").eq("is_active", true).order("name"),
+      db.from("suppliers").select("id,name").eq("is_active",true).order("name"),
     ]);
-    if (p.error || u.error || l.error) setError("Data master belum dapat dimuat. Periksa koneksi atau kebijakan akses.");
-    setProducts((p.data ?? []) as Product[]); setUnits((u.data ?? []) as Unit[]); setLocations((l.data ?? []) as Location[]);
+    if (p.error || u.error || l.error || s.error) setError("Data master belum dapat dimuat. Periksa koneksi atau kebijakan akses.");
+    setProducts((p.data ?? []) as Product[]); setUnits((u.data ?? []) as Unit[]); setLocations((l.data ?? []) as Location[]); setSuppliers((s.data ?? []) as Supplier[]);
     const central = (l.data ?? []).find((x) => x.location_type === "central_warehouse");
     if (central) setSourceId((v) => v || central.id);
     if (central) setDestinationId((v) => v || central.id);
@@ -74,7 +78,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
       const { data, error: e } = await db.from("inventory_movements").select("id,product_id,location_id,quantity_delta,condition,movement_type,occurred_at,notes").order("occurred_at", { ascending: false }).limit(100);
       if (e) setError(e.message); setRows((data ?? []) as Row[]);
     } else if (moduleKey === "receipts" || moduleKey === "pricing") {
-      const { data, error: e } = await db.from("goods_receipts").select("id,receipt_no,location_id,status,received_at,notes").order("created_at", { ascending: false }).limit(100);
+      const { data, error: e } = await db.from("goods_receipts").select("id,receipt_no,location_id,supplier_id,status,received_at,notes").order("created_at", { ascending: false }).limit(100);
       if (e) setError(e.message); setRows((data ?? []) as Row[]);
     } else if (moduleKey === "transfers") {
       const { data, error: e } = await db.from("stock_transfers").select("id,transfer_no,source_location_id,destination_location_id,status,created_at").order("created_at", { ascending: false }).limit(100);
@@ -106,9 +110,9 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
         setLocationCode(""); setLocationName(""); setAddress(""); setNotice("Toko konsinyasi berhasil ditambahkan.");
       } else if (moduleKey === "receipts") {
         const central = locations.find((x) => x.location_type === "central_warehouse");
-        if (!central || !productId) throw new Error("Pilih produk dan pastikan gudang pusat sudah tersedia.");
+        if (!central || !productId || !supplierId) throw new Error("Pilih pemasok, produk, dan pastikan gudang pusat sudah tersedia.");
         const receiptNo = "GR-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
-        const { data: header, error: he } = await db.from("goods_receipts").insert({ receipt_no: receiptNo, location_id: central.id, received_at: new Date().toISOString(), status: "pending_pricing", recorded_by: user.id }).select("id").single();
+        const { data: header, error: he } = await db.from("goods_receipts").insert({ receipt_no: receiptNo, location_id: central.id, supplier_id: supplierId, received_at: new Date().toISOString(), status: "pending_pricing", recorded_by: user.id }).select("id").single();
         if (he || !header) throw he ?? new Error("Penerimaan gagal dibuat.");
         const product = products.find((x) => x.id === productId);
         const { error: le } = await db.from("goods_receipt_lines").insert({ receipt_id: header.id, product_id: productId, quantity: Number(quantity), unit_id: product?.base_unit_id ?? units[0]?.id, condition });
@@ -227,6 +231,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
         {moduleKey === "locations" && <><div className="field"><label>KODE TOKO</label><input required value={locationCode} onChange={e=>setLocationCode(e.target.value)} placeholder="TOKO-001"/></div><div className="field"><label>NAMA TOKO</label><input required value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="Nama toko konsinyasi"/></div><div className="field"><label>ALAMAT (OPSIONAL)</label><input value={address} onChange={e=>setAddress(e.target.value)} placeholder="Alamat toko"/></div></>}
         {["receipts","transfers","returns","sales"].includes(moduleKey) && <>
           {moduleKey === "transfers" && <div className="field"><label>TOKO TUJUAN</label><select required value={destinationId} onChange={e=>setDestinationId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
+          {moduleKey === "receipts" && <div className="field"><label>PEMASOK</label><select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Pilih pemasok</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>}
           {moduleKey === "returns" && <div className="field"><label>TOKO ASAL</label><select required value={sourceId} onChange={e=>setSourceId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
           {moduleKey === "sales" && <div className="field"><label>TOKO</label><select required value={storeId} onChange={e=>setStoreId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
           <div className="field"><label>PRODUK</label><select required value={productId} onChange={e=>setProductId(e.target.value)}><option value="">Pilih produk</option>{products.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></div>
@@ -238,7 +243,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
       </form>
     </section>}
 
-    {moduleKey === "pricing" && <section className="panel"><div className="panel-head"><div><div className="panel-title">Penerimaan menunggu harga</div><div className="panel-sub">Harga hanya terlihat pada akun admin.</div></div></div>{loading ? <p className="panel-sub">Memuat...</p> : rows.filter(r=>r.status==="pending_pricing").length===0 ? <p className="panel-sub">Tidak ada penerimaan yang menunggu harga.</p> : rows.filter(r=>r.status==="pending_pricing").map(r=><ReceiptPriceCard key={String(r.id)} receipt={r} saving={saving} prices={receiptPrices} setPrices={setReceiptPrices} onPost={postReceipt}/>)}</section>}
+    {moduleKey === "pricing" && <section className="panel"><div className="panel-head"><div><div className="panel-title">Penerimaan menunggu harga</div><div className="panel-sub">Harga hanya terlihat pada akun admin.</div></div></div>{loading ? <p className="panel-sub">Memuat...</p> : rows.filter(r=>r.status==="pending_pricing").length===0 ? <p className="panel-sub">Tidak ada penerimaan yang menunggu harga.</p> : rows.filter(r=>r.status==="pending_pricing").map(r=><ReceiptPriceCard key={String(r.id)} receipt={r} supplierName={suppliers.find(s=>s.id===r.supplier_id)?.name??"Pemasok belum dipilih"} saving={saving} prices={receiptPrices} setPrices={setReceiptPrices} onPost={postReceipt}/>)}</section>}
 
     {moduleKey === "stock" && <section className="panel"><div className="panel-head"><div><div className="panel-title">Saldo stok per lokasi</div><div className="panel-sub">Kuantitas tidak mencakup nilai atau harga barang.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>PRODUK</th><th>LOKASI</th><th>KONDISI</th><th>JUMLAH</th></tr></thead><tbody>{loading?<tr><td colSpan={4}>Memuat...</td></tr>:rows.map((r,i)=><tr key={i}><td>{productName(r.product_id)}</td><td>{locationNameById(r.location_id)}</td><td>{String(r.condition)}</td><td>{Number(r.quantity).toLocaleString("id-ID")}</td></tr>)}</tbody></table></div></section>}
 
@@ -268,7 +273,7 @@ function ReceiptPriceCard({ receipt, saving, prices, setPrices, onPost }: {
     if(values.length){const ids=values.map(x=>x.product_id);const {data:products}=await db.from("products").select("id,name").in("id",ids);setProductLabels(Object.fromEntries((products??[]).map(x=>[x.id,x.name])));}
   })(); },[receipt.id]);
   return <div className="receipt-price-card">
-    <div className="panel-head"><div><div className="panel-title">{String(receipt.receipt_no)}</div><div className="panel-sub">Penerimaan {new Date(String(receipt.received_at)).toLocaleString("id-ID")}</div></div><span className="status warn">Menunggu harga</span></div>
+    <div className="panel-head"><div><div className="panel-title">{String(receipt.receipt_no)}</div><div className="panel-sub">Penerimaan {new Date(String(receipt.received_at)).toLocaleString("id-ID")} · {supplierName}</div></div><span className="status warn">Menunggu harga</span></div>
     {lines.map(line=><div className="price-line" key={line.id}><strong>{productLabels[line.product_id]??"Memuat produk"} · {line.quantity}</strong><div className="price-inputs"><label>Harga beli<input type="number" min="0" step="0.01" value={prices[line.id]?.purchase??""} onChange={e=>setPrices({...prices,[line.id]:{purchase:e.target.value,selling:prices[line.id]?.selling??""}})}/></label><label>Harga jual<input type="number" min="0" step="0.01" value={prices[line.id]?.selling??""} onChange={e=>setPrices({...prices,[line.id]:{purchase:prices[line.id]?.purchase??"",selling:e.target.value}})}/></label></div></div>)}
     <button className="primary-btn" disabled={saving||lines.length===0} onClick={()=>onPost(String(receipt.id))}>Simpan harga & posting stok</button>
   </div>;
