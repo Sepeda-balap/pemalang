@@ -177,7 +177,7 @@ export default function FinanceWorkspace() {
     <section className="panel"><div className="panel-head"><div><div className="panel-title">Biaya dan setoran terbaru</div><div className="panel-sub">Ringkasan transaksi kas/bank terbaru.</div></div></div>
       <div className="table-wrap"><table className="table"><thead><tr><th>TANGGAL</th><th>JENIS</th><th>KETERANGAN</th><th>NILAI</th><th>METODE</th></tr></thead><tbody>
         {expenses.map(x=><tr key={String(x.id)}><td>{String(x.expense_date)}</td><td>Biaya · {String(x.category)}</td><td>{String(x.description??"-")}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
-        {settlements.map(x=><tr key={String(x.id)}><td>{String(x.settlement_date)}</td><td>Setoran toko</td><td>{stores.find(s=>s.id===x.store_location_id)?.name??"Toko"}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
+        {settlements.map(x=><tr key={String(x.id)}><td>{String(x.settlement_date)}</td><td>Setoran toko</td><td>{String(stores.find(s=>s.id===x.store_location_id)?.name??"Toko")}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td></tr>)}
       </tbody></table></div>
     </section>
   </div>;
