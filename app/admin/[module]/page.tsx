@@ -1,0 +1,24 @@
+import { notFound } from "next/navigation";
+import OperationsModule from "@/components/operations-module";
+
+const modules = {
+  produk: "products",
+  stok: "stock",
+  lokasi: "locations",
+  penerimaan: "receipts",
+  "penerimaan-harga": "pricing",
+  distribusi: "transfers",
+  retur: "returns",
+} as const;
+
+export default async function AdminModulePage({ params }: { params: Promise<{ module: string }> }) {
+  const { module } = await params;
+  const moduleKey = modules[module as keyof typeof modules];
+  if (!moduleKey) notFound();
+  return <div className="shell"><aside className="sidebar">
+    <a className="brand" href="/admin"><div className="brand-mark">SB</div><div className="brand-copy"><div className="brand-name">TEH SEPEDA BALAP</div><div className="brand-sub">ADMIN CONTROL CENTER</div></div></a>
+    <div><div className="nav-label">MANAJEMEN UTAMA</div><nav className="nav">
+      <a href="/admin">⌂　Ringkasan</a><a href="/admin/produk">▦　Master Produk</a><a href="/admin/stok">▤　Persediaan</a><a href="/admin/lokasi">⌖　Lokasi & Toko</a><a href="/admin/penerimaan">⇩　Penerimaan Barang</a><a href="/admin/penerimaan-harga">＄　Validasi Harga</a><a href="/admin/distribusi">⇄　Distribusi Toko</a><a href="/admin/retur">↩　Retur Barang</a><a href="/admin/pengguna">♙　Pengguna Gudang</a>
+    </nav></div><div className="sidebar-foot">Admin · akses penuh terhadap operasional dan informasi keuangan.</div><a className="logout-btn" href="/admin">← Kembali ke dashboard</a>
+  </aside><OperationsModule role="admin" moduleKey={moduleKey}/></div>;
+}
