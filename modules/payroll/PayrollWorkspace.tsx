@@ -14,6 +14,7 @@ export default function PayrollWorkspace(){
  const [employees,setEmployees]=useState<Employee[]>([]);
  const [payrolls,setPayrolls]=useState<Payroll[]>([]);
  const [employeeAdvances,setEmployeeAdvances]=useState<Record<string,unknown>[]>([]);
+ const [activity,setActivity]=useState<Record<string,unknown>[]>([]);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
@@ -44,10 +45,11 @@ export default function PayrollWorkspace(){
   const {data:profile}=await db.from("profiles").select("role,is_active").eq("user_id",user.id).single();
   if(!profile?.is_active){await db.auth.signOut();router.replace("/login");return;}
   if(profile.role!=="admin"){router.replace("/gudang");return;}
-  const [e,p,a]=await Promise.all([
+  const [e,p,a,act]=await Promise.all([
    db.from("employees").select("id,employee_code,full_name,job_role,phone").eq("is_active",true).order("full_name"),
    db.from("admin_payroll_records").select("id,employee_id,payroll_month,base_salary,allowances,incentives,deductions,advances,net_pay,notes,status,payment_method,paid_at").order("payroll_month",{ascending:false}).limit(100),
-   db.from("admin_employee_advances").select("id,employee_id,employee_name,advance_date,amount,payment_method,notes").order("advance_date",{ascending:false}).limit(50)
+   db.from("admin_employee_advances").select("id,employee_id,employee_name,advance_date,amount,payment_method,notes").order("advance_date",{ascending:false}).limit(50),
+   db.from("admin_employee_activity").select("employee_id,employee_code,employee_name,account_name,account_active,movement_count,last_activity").order("employee_name")
   ]);
   if(e.error)setError(e.error.message);if(p.error)setError(p.error.message);
   setEmployees((e.data??[]) as Employee[]);setPayrolls((p.data??[]) as Payroll[]);
@@ -135,6 +137,9 @@ export default function PayrollWorkspace(){
     <button className="primary-btn" disabled={saving||!advanceEmployeeId}>Catat kasbon</button>
    </form>
    <div className="table-wrap"><table className="table"><thead><tr><th>TANGGAL</th><th>KARYAWAN</th><th>NILAI</th><th>METODE</th><th>CATATAN</th></tr></thead><tbody>{employeeAdvances.map(x=><tr key={String(x.id)}><td>{String(x.advance_date)}</td><td>{String(x.employee_name)}</td><td>{money(x.amount)}</td><td>{String(x.payment_method)}</td><td>{String(x.notes??"-")}</td></tr>)}</tbody></table></div>
+  </section>
+  <section className="panel"><div className="panel-head"><div><div className="panel-title">Aktivitas petugas gudang</div><div className="panel-sub">Aktivitas stok ditautkan ke data karyawan melalui akun login masing-masing.</div></div></div>
+   <div className="table-wrap"><table className="table"><thead><tr><th>KARYAWAN</th><th>AKUN LOGIN</th><th>STATUS AKUN</th><th>AKTIVITAS STOK</th><th>TERAKHIR AKTIF</th></tr></thead><tbody>{activity.map(x=><tr key={String(x.employee_id)}><td>{String(x.employee_name)}</td><td>{String(x.account_name??"Belum ada akun")}</td><td>{x.account_name?x.account_active?"Aktif":"Nonaktif":"-"}</td><td>{Number(x.movement_count??0).toLocaleString("id-ID")}</td><td>{x.last_activity?new Date(String(x.last_activity)).toLocaleString("id-ID"):"-"}</td></tr>)}</tbody></table></div>
   </section>
   <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat payroll</div><div className="panel-sub">Posting akan mengakui beban dan utang gaji. Pembayaran mengurangi kas/bank.</div></div></div>
    <div className="table-wrap"><table className="table"><thead><tr><th>BULAN</th><th>KARYAWAN</th><th>GAJI POKOK</th><th>INSENTIF</th><th>POTONGAN</th><th>BERSIH</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>
