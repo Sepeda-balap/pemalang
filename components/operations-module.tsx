@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Role = "admin" | "warehouse";
-type ModuleKey = "products" | "stock" | "locations" | "receipts" | "pricing" | "transfers" | "returns" | "history";
+type ModuleKey = "products" | "stock" | "locations" | "receipts" | "pricing" | "transfers" | "returns" | "history" | "sales";
 type Product = { id: string; sku: string; name: string; base_unit_id: string | null };
 type Unit = { id: string; code: string; name: string };
 type Location = { id: string; code: string; name: string; location_type: string };
@@ -19,6 +19,7 @@ const labels: Record<ModuleKey, { title: string; description: string }> = {
   transfers: { title: "Distribusi ke Toko", description: "Pindahkan stok gudang ke toko konsinyasi tanpa mengakui penjualan." },
   returns: { title: "Retur Toko", description: "Terima kembali barang konsinyasi dan pisahkan kondisinya." },
   history: { title: "Riwayat Pergerakan", description: "Telusuri pergerakan kuantitas barang." },
+  sales: { title: "Penjualan Konsinyasi", description: "Catat penjualan aktual dari toko. Penjualan memotong stok toko dan membukukan piutang serta HPP." },
 };
 
 export default function OperationsModule({ role, moduleKey }: { role: Role; moduleKey: ModuleKey }) {
@@ -42,6 +43,9 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   const [condition, setCondition] = useState("good");
   const [destinationId, setDestinationId] = useState("");
   const [sourceId, setSourceId] = useState("");
+  const [storeId, setStoreId] = useState("");
+  const [salePrice, setSalePrice] = useState("");
+  const [discount, setDiscount] = useState("0");
   const [receiptPrices, setReceiptPrices] = useState<Record<string, { purchase: string; selling: string }>>({});
 
   const load = useCallback(async () => {
@@ -123,6 +127,32 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
         const { error: pe } = await db.rpc("dispatch_stock_transfer", { p_transfer_id: header.id });
         if (pe) throw pe;
         setNotice("Transfer dikirim. Stok akan tercatat di toko setelah barang diterima dan dikonfirmasi.");
+      } else if (moduleKey === "sales") {
+        const store = locations.find((x) => x.id === storeId && x.location_type === "consignment_store");
+        if (!store || !productId) throw new Error("Pilih toko dan produk yang dijual.");
+        const unitPrice = Number(salePrice), discountAmount = Number(discount);
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(discountAmount) || discountAmount < 0) {
+          throw new Error("Harga jual harus lebih dari nol dan diskon tidak boleh negatif.");
+        }
+        const reportNo = "SJ-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
+        const { data: header, error: he } = await db.from("store_sales_reports").insert({
+          report_no: reportNo, store_location_id: store.id, sales_date: new Date().toISOString().slice(0,10),
+          status: "draft", reported_by: user.id
+        }).select("id").single();
+        if (he || !header) throw he ?? new Error("Laporan penjualan gagal dibuat.");
+        const product = products.find((x) => x.id === productId);
+        const { data: line, error: le } = await db.from("store_sales_report_lines").insert({
+          report_id: header.id, product_id: productId, quantity_sold: Number(quantity),
+          unit_id: product?.base_unit_id ?? units[0]?.id
+        }).select("id").single();
+        if (le || !line) throw le ?? new Error("Baris penjualan gagal dibuat.");
+        const { error: priceError } = await db.rpc("admin_set_store_sale_line_financials", {
+          p_sales_line_id: line.id, p_sale_unit_price: unitPrice, p_discount_amount: discountAmount
+        });
+        if (priceError) throw priceError;
+        const { error: postError } = await db.rpc("post_store_sales_report", { p_report_id: header.id });
+        if (postError) throw postError;
+        setNotice("Penjualan aktual diposting. Stok toko berkurang dan jurnal pendapatan serta HPP telah dibuat.");
       } else if (moduleKey === "returns") {
         const store = locations.find((x) => x.id === sourceId && x.location_type === "consignment_store");
         const central = locations.find((x) => x.id === destinationId && x.location_type === "central_warehouse");
@@ -182,7 +212,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
   const productName = (id: unknown) => products.find((x) => x.id === id)?.name ?? "Produk tidak ditemukan";
   const locationNameById = (id: unknown) => locations.find((x) => x.id === id)?.name ?? "Lokasi tidak ditemukan";
   const statusLabel = (value: unknown) => (({ pending_pricing: "Menunggu harga", draft: "Draft", in_transit: "Dalam perjalanan", received: "Diterima", posted: "Diposting", cancelled: "Dibatalkan" } as Record<string, string>)[String(value)] ?? String(value ?? "-"));
-  const canSubmit = ["products", "locations", "receipts", "transfers", "returns"].includes(moduleKey);
+  const canSubmit = ["products", "locations", "receipts", "transfers", "returns", "sales"].includes(moduleKey);
 
   return <div className="main">
     <header className="topbar"><div><div className="eyebrow">MODUL OPERASIONAL · TEH SEPEDA BALAP</div><h1 className="page-title">{title.title}</h1></div><button className="secondary-btn" onClick={() => void load()}>↻ Muat ulang</button></header>
@@ -195,12 +225,12 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
       <form onSubmit={submit} className="user-form">
         {moduleKey === "products" && <><div className="field"><label>KODE SKU</label><input required value={sku} onChange={e=>setSku(e.target.value)} placeholder="TSB-001"/></div><div className="field"><label>NAMA PRODUK</label><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Nama produk"/></div><div className="field"><label>SATUAN DASAR</label><select required value={unitId} onChange={e=>setUnitId(e.target.value)}><option value="">Pilih satuan</option>{units.map(u=><option key={u.id} value={u.id}>{u.name} ({u.code})</option>)}</select></div></>}
         {moduleKey === "locations" && <><div className="field"><label>KODE TOKO</label><input required value={locationCode} onChange={e=>setLocationCode(e.target.value)} placeholder="TOKO-001"/></div><div className="field"><label>NAMA TOKO</label><input required value={locationName} onChange={e=>setLocationName(e.target.value)} placeholder="Nama toko konsinyasi"/></div><div className="field"><label>ALAMAT (OPSIONAL)</label><input value={address} onChange={e=>setAddress(e.target.value)} placeholder="Alamat toko"/></div></>}
-        {["receipts","transfers","returns"].includes(moduleKey) && <>
+        {["receipts","transfers","returns","sales"].includes(moduleKey) && <>
           {moduleKey === "transfers" && <div className="field"><label>TOKO TUJUAN</label><select required value={destinationId} onChange={e=>setDestinationId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
-          {moduleKey === "returns" && <div className="field"><label>TOKO ASAL</label><select required value={sourceId} onChange={e=>setSourceId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
+          {moduleKey === "returns" && <div className="field"><label>TOKO ASAL</label><select required value={sourceId} onChange={e=>setSourceId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}\n          {moduleKey === "sales" && <div className="field"><label>TOKO</label><select required value={storeId} onChange={e=>setStoreId(e.target.value)}><option value="">Pilih toko</option>{locations.filter(x=>x.location_type==="consignment_store").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
           <div className="field"><label>PRODUK</label><select required value={productId} onChange={e=>setProductId(e.target.value)}><option value="">Pilih produk</option>{products.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></div>
           <div className="field"><label>JUMLAH</label><input type="number" min="0.001" step="0.001" required value={quantity} onChange={e=>setQuantity(e.target.value)}/></div>
-          <div className="field"><label>KONDISI BARANG</label><select value={condition} onChange={e=>setCondition(e.target.value)}><option value="good">Baik / layak jual</option><option value="reject">Reject</option><option value="damaged">Rusak</option></select></div>
+          {moduleKey !== "sales" && <div className="field"><label>KONDISI BARANG</label><select value={condition} onChange={e=>setCondition(e.target.value)}><option value="good">Baik / layak jual</option><option value="reject">Reject</option><option value="damaged">Rusak</option></select></div>}\n          {moduleKey === "sales" && <><div className="field"><label>HARGA JUAL PER UNIT (RP)</label><input type="number" min="0.01" step="0.01" required value={salePrice} onChange={e=>setSalePrice(e.target.value)} placeholder="0"/></div><div className="field"><label>DISKON TOTAL (RP)</label><input type="number" min="0" step="0.01" value={discount} onChange={e=>setDiscount(e.target.value)}/></div></>}
         </>}
         <button className="primary-btn" disabled={saving}>{saving ? "Menyimpan..." : "Simpan transaksi"}</button>
       </form>
@@ -212,7 +242,7 @@ export default function OperationsModule({ role, moduleKey }: { role: Role; modu
 
     {moduleKey === "history" && <section className="panel"><div className="panel-head"><div><div className="panel-title">100 aktivitas terakhir</div><div className="panel-sub">Pergerakan stok berdasarkan transaksi yang diposting.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>WAKTU</th><th>PRODUK</th><th>LOKASI</th><th>JENIS</th><th>KONDISI</th><th>PERUBAHAN</th></tr></thead><tbody>{loading?<tr><td colSpan={6}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{new Date(String(r.occurred_at)).toLocaleString("id-ID")}</td><td>{productName(r.product_id)}</td><td>{locationNameById(r.location_id)}</td><td>{String(r.movement_type)}</td><td>{String(r.condition)}</td><td>{Number(r.quantity_delta)>0?"+":""}{Number(r.quantity_delta).toLocaleString("id-ID")}</td></tr>)}</tbody></table></div></section>}
 
-    {["receipts","transfers","returns"].includes(moduleKey) && <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat transaksi</div><div className="panel-sub">Status transaksi dan lokasi terkait.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>LOKASI</th><th>STATUS</th><th>WAKTU</th><th>AKSI</th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.receipt_no??r.transfer_no??r.return_no)}</td><td>{locationNameById(r.location_id??r.destination_location_id??r.source_store_id)}</td><td><span className="status">{statusLabel(r.status)}</span></td><td>{new Date(String(r.received_at??r.created_at??r.returned_at)).toLocaleString("id-ID")}</td><td>{moduleKey==="transfers"&&r.status==="in_transit"?<button className="secondary-btn" disabled={saving} onClick={()=>void receiveTransfer(String(r.id))}>Konfirmasi diterima</button>:"-"}</td></tr>)}</tbody></table></div></section>}
+    {["receipts","transfers","returns","sales"].includes(moduleKey) && <section className="panel"><div className="panel-head"><div><div className="panel-title">Riwayat transaksi</div><div className="panel-sub">Status transaksi dan lokasi terkait.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>NOMOR</th><th>LOKASI</th><th>STATUS</th><th>WAKTU</th><th>AKSI</th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Memuat...</td></tr>:rows.map(r=><tr key={String(r.id)}><td>{String(r.receipt_no??r.transfer_no??r.return_no??r.report_no)}</td><td>{locationNameById(r.location_id??r.destination_location_id??r.source_store_id??r.store_location_id)}</td><td><span className="status">{statusLabel(r.status)}</span></td><td>{new Date(String(r.received_at??r.created_at??r.returned_at??r.sales_date)).toLocaleString("id-ID")}</td><td>{moduleKey==="transfers"&&r.status==="in_transit"?<button className="secondary-btn" disabled={saving} onClick={()=>void receiveTransfer(String(r.id))}>Konfirmasi diterima</button>:"-"}</td></tr>)}</tbody></table></div></section>}
 
     {moduleKey === "products" && <section className="panel"><div className="panel-head"><div><div className="panel-title">Daftar produk aktif</div><div className="panel-sub">Master produk bersama untuk penerimaan, transfer, retur, dan hadiah.</div></div></div><div className="table-wrap"><table className="table"><thead><tr><th>SKU</th><th>NAMA PRODUK</th><th>SATUAN</th></tr></thead><tbody>{loading?<tr><td colSpan={3}>Memuat...</td></tr>:products.map(p=><tr key={p.id}><td>{p.sku}</td><td>{p.name}</td><td>{units.find(u=>u.id===p.base_unit_id)?.name??"-"}</td></tr>)}</tbody></table></div></section>}
 
