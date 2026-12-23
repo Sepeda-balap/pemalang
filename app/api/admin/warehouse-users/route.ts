@@ -61,6 +61,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin && new URL(origin).host !== request.nextUrl.host) {
+    return NextResponse.json({ error: "Origin permintaan tidak diizinkan." }, { status: 403 });
+  }
   const access = await requireAdmin();
   if ("error" in access) return access.error;
 
