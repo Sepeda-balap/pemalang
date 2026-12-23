@@ -41,9 +41,12 @@ export async function GET() {
   if (authError) return NextResponse.json({ error: authError.message }, { status: 400 });
 
   const { data: profiles, error: profilesError } = await access.admin
-    .from("profiles").select("user_id,full_name,role,is_active");
+    .from("profiles").select("user_id,full_name,role,is_active,employee_id");
   if (profilesError) return NextResponse.json({ error: profilesError.message }, { status: 400 });
 
+  const { data: employees, error: employeesError } = await access.admin.from("employees").select("id,full_name");
+  if (employeesError) return NextResponse.json({ error: employeesError.message }, { status: 400 });
+  const employeeById = new Map((employees ?? []).map((employee) => [employee.id, employee.full_name]));
   const profileById = new Map((profiles ?? []).map((profile) => [profile.user_id, profile]));
   const users = authData.users
     .map((user) => ({ user, profile: profileById.get(user.id) }))
@@ -55,9 +58,11 @@ export async function GET() {
       isActive: profile?.is_active ?? false,
       createdAt: user.created_at,
       lastSignInAt: user.last_sign_in_at,
+      employeeId: profile?.employee_id ?? null,
+      employeeName: profile?.employee_id ? employeeById.get(profile.employee_id) ?? null : null,
     }));
 
-  return NextResponse.json({ users });
+  return NextResponse.json({ users, employees: employees ?? [] });
 }
 
 export async function POST(request: NextRequest) {
@@ -85,6 +90,9 @@ export async function POST(request: NextRequest) {
     }
     if (password.length < 12) return NextResponse.json({ error: "Kata sandi minimal 12 karakter." }, { status: 400 });
     if (!fullName) return NextResponse.json({ error: "Nama petugas wajib diisi." }, { status: 400 });
+    if (!employeeId) return NextResponse.json({ error: "Tautkan akun ke data karyawan terlebih dahulu." }, { status: 400 });
+    const { data: employee } = await access.admin.from("employees").select("id").eq("id", employeeId).eq("is_active", true).single();
+    if (!employee) return NextResponse.json({ error: "Karyawan aktif tidak ditemukan." }, { status: 400 });
 
     const { data, error } = await access.admin.auth.admin.createUser({
       email, password, email_confirm: true, user_metadata: { full_name: fullName },
@@ -92,7 +100,7 @@ export async function POST(request: NextRequest) {
     if (error || !data.user) return NextResponse.json({ error: error?.message ?? "Akun gagal dibuat." }, { status: 400 });
 
     const { error: profileError } = await access.admin.from("profiles").upsert({
-      user_id: data.user.id, full_name: fullName, role: "warehouse", is_active: true,
+      user_id: data.user.id, full_name: fullName, role: "warehouse", is_active: true, employee_id: employeeId,
     }, { onConflict: "user_id" });
     if (profileError) {
       await access.admin.auth.admin.deleteUser(data.user.id);
@@ -114,6 +122,7 @@ export async function POST(request: NextRequest) {
 
   if (action === "update") {
     const attributes: { email?: string; password?: string; user_metadata?: { full_name: string } } = {};
+    const profileUpdates: { full_name?: string; employee_id?: string | null } = {};
     if (typeof body.email === "string" && body.email.trim()) {
       const email = body.email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Email login tidak valid." }, { status: 400 });
@@ -124,7 +133,15 @@ export async function POST(request: NextRequest) {
       attributes.password = body.password;
     }
     const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
-    if (fullName) attributes.user_metadata = { full_name: fullName };
+    if (fullName) { attributes.user_metadata = { full_name: fullName }; profileUpdates.full_name = fullName; }
+    if (typeof body.employeeId === "string") {
+      const employeeId = body.employeeId || null;
+      if (employeeId) {
+        const { data: employee } = await access.admin.from("employees").select("id").eq("id", employeeId).eq("is_active", true).single();
+        if (!employee) return NextResponse.json({ error: "Karyawan aktif tidak ditemukan." }, { status: 400 });
+      }
+      profileUpdates.employee_id = employeeId;
+    }
     if (Object.keys(attributes).length === 0) return NextResponse.json({ error: "Tidak ada perubahan yang diminta." }, { status: 400 });
 
     const { error } = await access.admin.auth.admin.updateUserById(userId, attributes);
