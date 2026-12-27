@@ -167,8 +167,8 @@ BEGIN
     WHERE product_id = v_product_id AND unit_id = v_unit_id AND valid_until IS NULL;
     INSERT INTO private.product_sale_prices(product_id, unit_id, price, valid_from, set_by)
     VALUES(v_product_id, v_unit_id, v_sale_price, now(), v_actor);
-    INSERT INTO public.inventory_movements(product_id, stock_location_id, quantity_delta_base, stock_condition, movement_type, reference_type, reference_id, reference_line_id, recorded_by, notes)
-    VALUES(v_product_id, v_warehouse_id, v_base_quantity, v_condition, 'opening_balance', 'stock_opening', v_opening_id, v_line_id, v_actor, v_item->>'notes');
+    INSERT INTO public.inventory_movements(product_id, stock_location_id, quantity_delta_base, stock_condition, movement_type, reference_type, reference_id, reference_line_id, occurred_at, recorded_by, notes)
+    VALUES(v_product_id, v_warehouse_id, v_base_quantity, v_condition, 'opening_balance', 'stock_opening', v_opening_id, v_line_id, (p_opening_date::timestamp AT TIME ZONE 'Asia/Jakarta'), v_actor, v_item->>'notes');
     INSERT INTO private.inventory_cost_movements(product_id, cost_pool, movement_type, reference_type, reference_id, reference_line_id, quantity_delta_base, value_delta, average_cost_before, average_cost_after, quantity_after, value_after, created_by)
     VALUES(v_product_id, v_pool, 'opening_balance', 'stock_opening', v_opening_id, v_line_id, v_base_quantity, round(v_quantity * v_purchase_price, 2), v_average_before, v_average_after, v_after_quantity, v_after_value, v_actor);
   END LOOP;
