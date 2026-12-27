@@ -15,8 +15,8 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | Penerimaan barang | UI Gudang + RPC tersedia; uji alur sukses belum dicatat | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
 | Penetapan harga dan HPP | UI Admin + RPC tersedia; uji alur sukses belum dicatat | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
 | Transfer stok | UI Gudang + RPC tersedia; uji alur sukses belum dicatat | Draft, dispatch ke transit, dan receive di tujuan; tujuan kendaraan/lokasi sales |
-| RPC penjualan | Implementasi migration baru; UI Gudang terhubung; belum diuji lokal | Atribusi salesperson, snapshot harga privat, pengurangan stok, COGS HPP rata-rata tertimbang |
-| RPC retur stok | Implementasi migration baru; UI Gudang terhubung; belum diuji lokal | Sisa stok dari kendaraan/lokasi sales kembali ke gudang; kondisi non-baik direklasifikasi ke non-sellable |
+| RPC penjualan | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Atribusi salesperson dan driver snapshot, snapshot harga privat, pengurangan stok, COGS HPP rata-rata tertimbang |
+| RPC retur stok | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Sisa stok dari kendaraan/lokasi sales kembali ke gudang; kondisi non-baik direklasifikasi ke non-sellable |
 | Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
 | Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
 | UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, dan retur stok; mobile-first; master data/laporan belum ada |
@@ -59,7 +59,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - Admin: daftar penerimaan pending pricing, input harga beli dan harga jual per item, lalu posting melalui RPC.
 - Query halaman Gudang hanya memilih master produk/satuan/lokasi dan data transfer operasional; tidak memilih tabel biaya atau harga.
 - Layout form dibuat responsif untuk layar kecil.
-- CI awal menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. GitHub Actions pada commit `295f505` lulus untuk audit, lint, typecheck, dan production build. GitHub Actions pada commit `3f41996` juga lulus untuk audit, lint, typecheck, dan production build.
+- CI awal menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. GitHub Actions pada commit `295f505` lulus untuk audit, lint, typecheck, dan production build. GitHub Actions pada commit `3f41996` dan commit terbaru `811fe1b` lulus untuk audit, lint, typecheck, dan production build.
 
 - Gudang: form penjualan multi-item per sales dan sumber lokasi stok. Browser tidak mengirim/membaca harga; RPC mengambil harga aktif dari schema private dan menghitung HPP.
 - Gudang: form retur sisa stok kendaraan/lokasi sales ke gudang pusat; kondisi baik dan non-baik dipisahkan, dengan reklasifikasi HPP untuk kondisi non-baik.
@@ -69,3 +69,5 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - RPC ringkasan finansial Admin hanya dapat dieksekusi authenticated dan memvalidasi role dari public.profiles; hasilnya agregat omzet/HPP/laba dan lima penjualan terbaru.
 
 - Penjualan dari kendaraan mengambil snapshot driver dari penugasan kendaraan yang aktif saat transaksi; penjualan dari lokasi sales tidak memiliki driver kendaraan. Satu nomor penjualan dibatasi pada satu lokasi sumber agar atribusi driver konsisten.
+
+- Migration 005 mencatat driver aktif kendaraan ke snapshot penjualan; penjualan dari lokasi sales tidak memerlukan driver kendaraan.
