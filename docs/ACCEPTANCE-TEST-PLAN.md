@@ -1,6 +1,6 @@
 # Manual acceptance test plan
 
-Run this plan in a development project or with clearly identified test records before live operations. Do not use production stock for destructive tests.
+Run this plan through the deployed application using clearly identified trial records and designated trial accounts. The user has chosen to skip a separate local trial. Do not mix trial records with real business transactions or use real operational stock during testing. After the complete trial is signed off, perform a controlled cleanup of trial data only after explicit confirmation of the exact reset scope. Never drop/recreate the schema or remove the admin access account as part of routine trial cleanup.
 
 ## Admin setup
 
@@ -64,3 +64,14 @@ Use two different authenticated sessions.
 - [ ] Restore it into a separate Supabase development project.
 - [ ] Compare schema, policies, functions and representative balances.
 - [ ] Confirm the original baseline migration and all incremental migrations can recreate the project before signing off recovery.
+
+
+## Trial completion and cleanup
+
+- [ ] Complete all application workflows and role-isolation checks above.
+- [ ] Reconcile test stock balances, sales, returns, receivables/payables and financial reports against the test scenarios.
+- [ ] Export any test evidence needed for the final review.
+- [ ] Obtain explicit user confirmation that the trial is finished and confirmation of what must be retained (Admin account, warehouse accounts, master data, or none).
+- [ ] Prepare a reviewed cleanup script scoped to trial records; do not execute a broad DELETE/TRUNCATE or schema reset.
+- [ ] Execute cleanup only after approval, then verify operational tables and ledgers contain no trial transactions and required access/configuration remains.
+- [ ] Re-enter/confirm the production master data and opening stock only after cleanup and readiness approval.
