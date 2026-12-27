@@ -50,7 +50,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 
 
 ## Implementasi UI terbaru
-- Gudang: ringkasan stok gudang pusat per produk, dipisahkan stok baik dan non-sellable; hanya kuantitas yang terlihat.\n- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
+- Gudang: ringkasan stok gudang pusat per produk, dipisahkan stok baik dan non-sellable; hanya kuantitas yang terlihat. Perhitungan diambil dari ledger inventory_movements.\n- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
 - Gudang: form transfer stok gudang pusat ke kendaraan atau lokasi sales; transfer dikirim melalui status transit dan dapat dikonfirmasi diterima.
 - Admin: daftar penerimaan pending pricing, input harga beli dan harga jual per item, lalu posting melalui RPC.
 - Query halaman Gudang hanya memilih master produk/satuan/lokasi dan data transfer operasional; tidak memilih tabel biaya atau harga.
