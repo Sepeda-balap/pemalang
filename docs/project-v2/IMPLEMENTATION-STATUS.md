@@ -3,49 +3,51 @@
 Tanggal pembaruan: 2026-12-27
 
 ## Status ringkas
-**Fondasi proyek dan migration awal V2 sudah tersinkron ke GitHub. Aplikasi operasional belum dibangun/diintegrasikan.**
+**Fondasi database V2 dan kerangka autentikasi/halaman role sudah ada di GitHub. Aplikasi belum siap operasional karena kebijakan database, RPC transaksi, dan pengujian lokal belum selesai.**
 
 | Area | Status | Catatan |
 |---|---|---|
-| Repository dan branch kerja | Selesai | Perubahan lokal berhasil direbase dan dipush; branch `redesign/warehouse-omzet-v2` berada pada commit `64bd966` saat pembaruan ini |
+| Repository / branch | Tersinkron | Branch kerja berisi commit `3d82187` saat pembaruan ini |
 | Supabase lokal | Selesai lokal | Docker stack berjalan menurut verifikasi terminal pengguna |
 | Supabase project config | Selesai | `supabase/config.toml` mengarah ke project V2 `apxewtuwkpclsbqkyies` |
-| Migration awal V2 | Tersinkron ke GitHub | `20261227124248_initial_warehouse_omzet_v2.sql` |
-| RLS dasar | Selesai lokal | 25 tabel; RLS aktif pada seluruh tabel menurut audit lokal pengguna |
-| Grants/policies aplikasi | Belum | Migration awal mencabut grants; perlu kebijakan dan grants selektif |
-| RPC transaksi bisnis | Belum | Belum ada RPC bisnis; validasi dan mutasi ledger harus dibuat atomik |
-| Database TypeScript | Tersinkron ke GitHub | `types/database.ts` |
-| Konfigurasi aplikasi | Selesai dasar | Next.js 15.5.31, React 19, TypeScript, Supabase SSR/JS |
-| Supabase Auth integration | Belum | Belum ada UI/session terhubung |
-| Aplikasi Admin/Gudang | Belum | Belum ada halaman V2 `app/page.tsx` atau `src/app/page.tsx` |
-| Master data dan transaksi | Belum | Menunggu RPC aman dan UI |
-| Dashboard/laporan | Belum | Menunggu sumber data aman |
-| Uji build dan trial end-to-end | Belum | Belum dapat dilakukan |
-| Deployment produksi | Belum | Remote database belum disentuh |
+| Migration awal V2 | Tersinkron | `20261227124248_initial_warehouse_omzet_v2.sql` |
+| RLS dasar | Selesai lokal | 25 tabel; RLS aktif menurut audit lokal pengguna |
+| Grants / RLS policies aplikasi | Belum | Migration awal mencabut grants; kebijakan selektif belum dibuat |
+| RPC transaksi bisnis | Belum | Belum ada RPC bisnis; mutasi stok/biaya wajib atomik |
+| Database TypeScript | Tersinkron | `types/database.ts` |
+| Supabase browser/server client | Ada | Cookie SSR client menggunakan `@supabase/ssr` |
+| Login dan session middleware | Implementasi awal | Cookie session dan validasi identitas; perlu lint/build serta uji lokal |
+| Profile / role guard | Implementasi awal | Role dibaca dari `public.profiles` melalui server-only secret client; bukan dari user_metadata |
+| Halaman Admin / Gudang | Kerangka awal | Responsif; modul masih placeholder, belum terhubung ke transaksi |
+| Master data dan transaksi | Belum | Menunggu policies, RPC, dan UI |
+| Dashboard/laporan/ekspor | Belum | Belum ada angka bisnis; tidak menampilkan data contoh palsu |
+| Uji build dan trial end-to-end | Belum | Perlu dijalankan pada checkout lokal setelah sinkronisasi |
+| Deployment produksi | Belum | Supabase remote tidak disentuh |
 
 ## Lingkungan
 - Repository: `Sepeda-balap/pemalang`
 - Branch kerja: `redesign/warehouse-omzet-v2`
-- Commit tersinkron yang diverifikasi dari push pengguna: `64bd966`
 - Supabase project: `pemalang-v2` (ref `apxewtuwkpclsbqkyies`)
 - PostgreSQL 17; Supabase CLI 3.8.0; Docker Engine 29.10.2.
 - Migration awal: `supabase/migrations/20261227124248_initial_warehouse_omzet_v2.sql`.
 - Generated types: `types/database.ts`.
 - Remote migration: belum dilakukan.
 
-## Keputusan keamanan yang wajib dipertahankan
+## Keamanan yang wajib dipertahankan
 - Role berasal dari `public.profiles`, bukan `user_metadata`.
+- Supabase secret key hanya di server runtime; tidak boleh memakai prefix `NEXT_PUBLIC_`.
 - Harga beli, harga jual, HPP, omzet, dan laba hanya dapat diakses admin.
-- User Gudang hanya mengelola data kuantitas dan tidak boleh menerima data finansial melalui API.
+- User Gudang hanya mengelola data kuantitas, kondisi, dan lokasi.
 - Mutasi transaksi dan ledger dilakukan melalui RPC terotorisasi; jangan memberi akses tulis langsung ke tabel finansial.
-- Semua waktu operasional dan batas edit harian menggunakan zona waktu Asia/Jakarta.
-- Transaksi yang sudah diposting dikoreksi melalui reversal/audit, bukan dihapus.
+- Semua batas edit harian menggunakan tanggal kalender Asia/Jakarta.
+- Transaksi posted dikoreksi melalui reversal/audit, bukan dihapus.
 - Jangan menjalankan migration ke Supabase remote sebelum seluruh uji lokal lulus dan pengguna menyetujui.
 
-## Langkah implementasi berikutnya
-1. Rancang dan implementasikan migration grants, RLS policies, serta RPC provisioning/auth.
-2. Implementasikan Supabase browser/server client, middleware/session, role guard, dan layout responsif Admin/Gudang.
-3. Implementasikan alur master data, penerimaan, transfer kendaraan, retur, dan penjualan dengan ledger atomik.
-4. Implementasikan dashboard, laporan, audit, dan ekspor Excel.
-5. Jalankan lint, typecheck, build, migration reset/test, serta uji alur end-to-end pada Supabase lokal.
-6. Minta persetujuan eksplisit sebelum menyentuh Supabase remote atau deployment produksi.
+## Langkah aktif berikutnya
+1. Sinkronkan branch terbaru ke komputer lokal dan jalankan lint, typecheck, serta build.
+2. Buat migration berikutnya menggunakan `npx supabase migration new v2_security_and_access`.
+3. Implementasikan grants, RLS policies, provisioning profil, dan RPC dengan uji akses role Admin/Gudang.
+4. Implementasikan alur penerimaan, transfer kendaraan, retur, dan penjualan melalui ledger atomik.
+5. Implementasikan dashboard, laporan, audit, dan ekspor Excel.
+6. Jalankan reset migration dan trial end-to-end di Supabase lokal.
+7. Minta persetujuan eksplisit sebelum menyentuh Supabase remote atau deployment produksi.
