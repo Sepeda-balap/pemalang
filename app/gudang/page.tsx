@@ -14,7 +14,7 @@ function jakartaDate() {
 
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
-  const db = createAdminSupabaseClient() as any;
+  const db = createAdminSupabaseClient();
   const [productsResult, unitsResult, locationsResult, centralResult, transfersResult] = await Promise.all([
     db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
@@ -22,16 +22,18 @@ export default async function WarehousePage() {
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
     db.from("stock_transfers").select("id,transfer_no,transfer_date,destination_location_id").eq("status", "dispatched").order("created_at", { ascending: false }),
   ]);
-  const products = (productsResult.data ?? []).map((product: any) => ({
+  const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit.code]));
+  const products = (productsResult.data ?? []).map((product) => ({
     ...product,
-    unit: (unitsResult.data ?? []).find((unit: any) => unit.id === product.base_unit_id)?.code ?? "unit",
+    unit: unitById.get(product.base_unit_id) ?? "unit",
   }));
   const destinations = locationsResult.data ?? [];
-  const pendingTransfers = (transfersResult.data ?? []).map((transfer: any) => ({
+  const destinationById = new Map(destinations.map((location) => [location.id, location.name]));
+  const pendingTransfers = (transfersResult.data ?? []).map((transfer) => ({
     id: transfer.id,
     transfer_no: transfer.transfer_no,
     transfer_date: transfer.transfer_date,
-    destination_name: destinations.find((location: any) => location.id === transfer.destination_location_id)?.name ?? "Lokasi tujuan",
+    destination_name: destinationById.get(transfer.destination_location_id) ?? "Lokasi tujuan",
   }));
 
   return (
