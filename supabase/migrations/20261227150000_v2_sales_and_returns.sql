@@ -465,6 +465,74 @@ BEGIN
 END
 $$;
 
+-- Financial totals are returned only to an authenticated Admin. The private
+-- ledger remains unexposed through the Data API.
+CREATE OR REPLACE FUNCTION public.rpc_admin_monthly_sales_summary(
+  p_start date,
+  p_end date
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_omzet numeric(20,2);
+  v_cogs numeric(20,2);
+  v_count bigint;
+  v_recent jsonb;
+BEGIN
+  PERFORM private.require_app_actor(true, NULL);
+
+  IF p_start IS NULL OR p_end IS NULL OR p_start > p_end
+     OR p_end > (now() AT TIME ZONE 'Asia/Jakarta')::date THEN
+    RAISE EXCEPTION 'Rentang tanggal laporan tidak valid';
+  END IF;
+
+  SELECT coalesce(sum(si.net_amount), 0),
+         coalesce(sum(si.cogs_amount), 0),
+         count(DISTINCT s.id)
+  INTO v_omzet, v_cogs, v_count
+  FROM private.sales s
+  JOIN private.sale_items si ON si.sale_id = s.id
+  WHERE s.status = 'posted'
+    AND s.sale_date BETWEEN p_start AND p_end;
+
+  SELECT coalesce(
+    jsonb_agg(to_jsonb(recent) ORDER BY recent.sale_date DESC, recent.sale_no),
+    '[]'::jsonb
+  )
+  INTO v_recent
+  FROM (
+    SELECT s.id, s.sale_no, s.sale_date,
+           sp.full_name AS salesperson_name,
+           coalesce(sum(si.net_amount), 0) AS omzet
+    FROM private.sales s
+    JOIN private.sale_items si ON si.sale_id = s.id
+    JOIN public.salespeople sp ON sp.id = s.salesperson_id
+    WHERE s.status = 'posted'
+      AND s.sale_date BETWEEN p_start AND p_end
+    GROUP BY s.id, s.sale_no, s.sale_date, s.created_at, sp.full_name
+    ORDER BY s.sale_date DESC, s.created_at DESC
+    LIMIT 5
+  ) recent;
+
+  RETURN jsonb_build_object(
+    'omzet', v_omzet,
+    'cogs', v_cogs,
+    'gross_profit', v_omzet - v_cogs,
+    'transaction_count', v_count,
+    'recent_sales', v_recent
+  );
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.rpc_admin_monthly_sales_summary(date,date)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rpc_admin_monthly_sales_summary(date,date)
+  TO authenticated;
+COMMENT ON FUNCTION public.rpc_admin_monthly_sales_summary(date,date)
+  IS 'Returns sales, COGS, gross profit and recent posted sales for an authenticated Admin; private financial tables are not exposed.';
+
 REVOKE ALL ON FUNCTION private.rpc_create_sale_impl(text,date,uuid,jsonb,text)
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.rpc_create_stock_return_impl(text,uuid,uuid,date,jsonb,text)

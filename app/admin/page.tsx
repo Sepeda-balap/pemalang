@@ -3,21 +3,25 @@ import { requireRole } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-type SaleRow = { id: string; sale_no: string; sale_date: string; salesperson_id: string };
-type SaleItemRow = { sale_id: string; net_amount: number | string; cogs_amount: number | string };
-type FinanceResult<T> = { data: T[] | null; error: { message: string } | null };
-type FinanceQuery<T> = PromiseLike<FinanceResult<T>> & {
-  select(columns: string): FinanceQuery<T>;
-  eq(column: string, value: string): FinanceQuery<T>;
-  gte(column: string, value: string): FinanceQuery<T>;
-  lte(column: string, value: string): FinanceQuery<T>;
-  in(column: string, values: string[]): FinanceQuery<T>;
-  order(column: string, options: { ascending: boolean }): FinanceQuery<T>;
+type RecentSale = {
+  id: string;
+  sale_no: string;
+  sale_date: string;
+  salesperson_name: string;
+  omzet: number;
 };
-type PrivateSchemaClient = { from<T>(table: string): FinanceQuery<T> };
+
+type MonthlySummary = {
+  omzet: number;
+  cogs: number;
+  gross_profit: number;
+  transaction_count: number;
+  recent_sales: RecentSale[];
+};
 
 function jakartaDate() {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -28,157 +32,18 @@ function jakartaDate() {
 function rupiah(value: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 }
-
-const modules = [
-  { title: "Master Barang", description: "Produk, kategori, satuan, dan harga.", icon: Boxes },
-  { title: "Barang Masuk", description: "Penerimaan, pemeriksaan, dan penetapan harga beli.", icon: PackagePlus },
-  { title: "Armada & Transfer", description: "Perpindahan stok gudang ke kendaraan dan antar kendaraan.", icon: Truck },
-  { title: "Penjualan & Retur", description: "Penjualan per sales serta retur barang baik dan rusak.", icon: ClipboardList },
-  { title: "Dashboard Omzet", description: "Omzet bersih, HPP, dan laba kotor.", icon: BarChart3 },
-  { title: "Laporan & Ekspor", description: "Rekap stok dan transaksi untuk Excel.", icon: FileSpreadsheet },
-];
-
-export default async function AdminPage() {
-  const profile = await requireRole("admin");
   const db = createAdminSupabaseClient();
+  const userDb = await createServerSupabaseClient();
   const today = jakartaDate();
   const monthStart = today.slice(0, 8) + "01";
-  const privateDb = db.schema("private" as never) as unknown as PrivateSchemaClient;
-  const { data: sales, error: salesError } = await privateDb
-    .from<SaleRow>("sales")
-    .select("id,sale_no,sale_date,salesperson_id")
-    .eq("status", "posted")
-    .gte("sale_date", monthStart)
-    .lte("sale_date", today)
-    .order("sale_date", { ascending: false });
-  if (salesError) throw new Error("Gagal memuat ringkasan penjualan: " + salesError.message);
-
-  const saleRows = sales ?? [];
-  const saleIds = saleRows.map((sale) => sale.id);
-  let saleItemRows: SaleItemRow[] = [];
-  if (saleIds.length > 0) {
-    const { data, error } = await privateDb
-      .from<SaleItemRow>("sale_items")
-      .select("sale_id,net_amount,cogs_amount")
-      .in("sale_id", saleIds);
-    if (error) throw new Error("Gagal memuat nilai penjualan: " + error.message);
-    saleItemRows = data ?? [];
-  }
-  const { data: salespersonRows } = await db.from("salespeople").select("id,full_name");
-  const salespersonById = new Map((salespersonRows ?? []).map((person) => [person.id, person.full_name]));
-  const totalsBySale = new Map<string, { omzet: number; cogs: number }>();
-  for (const item of saleItemRows) {
-    const current = totalsBySale.get(item.sale_id) ?? { omzet: 0, cogs: 0 };
-    current.omzet += Number(item.net_amount);
-    current.cogs += Number(item.cogs_amount);
-    totalsBySale.set(item.sale_id, current);
-  }
-  const omzetMonth = saleItemRows.reduce((total, item) => total + Number(item.net_amount), 0);
-  const cogsMonth = saleItemRows.reduce((total, item) => total + Number(item.cogs_amount), 0);
-  const grossProfitMonth = omzetMonth - cogsMonth;
-  const recentSales = saleRows.slice(0, 5).map((sale) => ({
-    ...sale,
-    salesperson_name: salespersonById.get(sale.salesperson_id) ?? "Sales",
-    omzet: totalsBySale.get(sale.id)?.omzet ?? 0,
-  }));
-
-  const { data: receipts } = await db
-    .from("goods_receipts")
-    .select("id,receipt_no,receipt_date")
-    .eq("status", "pending_pricing")
-    .order("created_at", { ascending: true });
-
-  const receiptRows = receipts ?? [];
-  const receiptIds = receiptRows.map((receipt) => receipt.id);
-  type ReceiptItemRow = { id: string; receipt_id: string; product_id: string; unit_id: string; quantity: number; condition: string };
-  let receiptItems: ReceiptItemRow[] = [];
-  let productRows: { id: string; sku: string; name: string }[] = [];
-  let unitRows: { id: string; code: string; name: string }[] = [];
-
-  if (receiptIds.length > 0) {
-    const [itemsResult, productsResult, unitsResult] = await Promise.all([
-      db.from("goods_receipt_items").select("id,receipt_id,product_id,unit_id,quantity,condition").in("receipt_id", receiptIds),
-      db.from("products").select("id,sku,name"),
-      db.from("units").select("id,code,name"),
-    ]);
-    receiptItems = itemsResult.data ?? [];
-    productRows = productsResult.data ?? [];
-    unitRows = unitsResult.data ?? [];
-  }
-
-  const productById = new Map(productRows.map((product) => [product.id, product]));
-  const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
-  const pendingReceipts = receiptRows.map((receipt) => ({
-    ...receipt,
-    items: receiptItems
-      .filter((item) => item.receipt_id === receipt.id)
-      .map((item) => ({
-        id: item.id,
-        quantity: item.quantity,
-        condition: item.condition,
-        product_name: productById.get(item.product_id)?.name ?? "Barang",
-        sku: productById.get(item.product_id)?.sku ?? "-",
-        unit: unitById.get(item.unit_id)?.code ?? "-",
-      })),
-  }));
-
-  return (
-    <>
-      <AppHeader name={profile.display_name} roleLabel="Administrator"/>
-      <main className="page-wrap app-main">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">Ringkasan operasional</p>
-            <h1 className="brand page-title">Dashboard Admin</h1>
-            <p className="page-description">Kontrol persediaan dan kinerja penjualan dari satu tempat.</p>
-          </div>
-          <div className="access-pill"><ShieldCheck size={15}/> Akses administrator</div>
-        </div>
-        <section className="surface info-panel">
-          <div>
-            <h2 className="info-title">Alur penerimaan barang</h2>
-            <p className="info-copy">Gudang mencatat jenis barang, jumlah, dan kondisi. Admin menetapkan harga beli serta harga jual sebelum penerimaan diposting dan stok bertambah. Harga tidak pernah ditampilkan pada akun Gudang.</p>
-          </div>
-          <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
-        </section>
-        <AdminReceiptPricing receipts={pendingReceipts}/>
-        <section className="admin-financial-section">
-          <div className="section-heading">
-            <div><h2 className="brand section-title">Omzet bulan berjalan</h2><p className="stock-caption">{monthStart} sampai {today} · berdasarkan transaksi yang sudah diposting</p></div>
-          </div>
-          <div className="financial-grid">
-            <article className="surface financial-card"><span>Omzet bersih</span><strong>{rupiah(omzetMonth)}</strong></article>
-            <article className="surface financial-card"><span>HPP barang terjual</span><strong>{rupiah(cogsMonth)}</strong></article>
-            <article className="surface financial-card"><span>Laba kotor</span><strong>{rupiah(grossProfitMonth)}</strong></article>
-          </div>
-          <section className="surface recent-sales-card">
-            <div className="section-heading"><h3 className="brand section-title">Penjualan terbaru</h3><span className="section-meta">{saleRows.length} transaksi bulan ini</span></div>
-            {recentSales.length === 0 ? <p className="empty-state">Belum ada penjualan yang diposting bulan ini.</p> : (
-              <div className="recent-sales-list">
-                {recentSales.map((sale) => <div className="recent-sale-row" key={sale.id}>
-                  <div><strong>{sale.sale_no}</strong><span>{sale.sale_date} · {sale.salesperson_name}</span></div>
-                  <strong>{rupiah(sale.omzet)}</strong>
-                </div>)}
-              </div>
-            )}
-          </section>
-        </section>
-        <div className="section-heading admin-module-heading">
-          <h2 className="brand section-title">Modul aplikasi</h2>
-          <span className="section-meta">Fitur aktif bertahap</span>
-        </div>
-        <section className="dashboard-grid">
-          {modules.map(({title, description, icon: Icon}) => (
-            <article key={title} className="surface module-card">
-              <div className="module-icon"><Icon size={20}/></div>
-              <h3 className="module-title">{title}</h3>
-              <p className="module-description">{description}</p>
-              <p className="module-state">Tahap implementasi berikutnya</p>
-            </article>
-          ))}
-        </section>
-        <p className="page-footnote">Gudang & Omzet V2 · Zona waktu operasional Asia/Jakarta</p>
-      </main>
-    </>
+  const { data: summaryData, error: summaryError } = await userDb.rpc(
+    "rpc_admin_monthly_sales_summary" as never,
+    { p_start: monthStart, p_end: today } as never,
   );
-}
+  if (summaryError) throw new Error("Gagal memuat ringkasan penjualan: " + summaryError.message);
+  const summary = summaryData as unknown as MonthlySummary;
+  const omzetMonth = Number(summary?.omzet ?? 0);
+  const cogsMonth = Number(summary?.cogs ?? 0);
+  const grossProfitMonth = Number(summary?.gross_profit ?? omzetMonth - cogsMonth);
+  const recentSales = summary?.recent_sales ?? [];
+  const transactionCount = Number(summary?.transaction_count ?? 0);
