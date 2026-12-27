@@ -5,9 +5,9 @@ import { Download, LoaderCircle, Warehouse } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Summary = {
-  total_quantity: number;
-  sellable_quantity: number;
-  non_sellable_quantity: number;
+  balance_line_count: number;
+  sellable_line_count: number;
+  non_sellable_line_count: number;
   negative_balance_count: number;
 };
 
@@ -15,9 +15,8 @@ type LocationRow = {
   location_id: string;
   location_name: string;
   location_type: string;
-  total_quantity: number;
-  sellable_quantity: number;
-  non_sellable_quantity: number;
+  balance_line_count: number;
+  negative_balance_count: number;
 };
 
 type BalanceRow = {
@@ -62,9 +61,9 @@ type StockReport = {
 type Props = { today: string };
 
 const emptySummary: Summary = {
-  total_quantity: 0,
-  sellable_quantity: 0,
-  non_sellable_quantity: 0,
+  balance_line_count: 0,
+  sellable_line_count: 0,
+  non_sellable_line_count: 0,
   negative_balance_count: 0,
 };
 
@@ -189,7 +188,7 @@ export function AdminStockReport({ today }: Props) {
       <div className="section-heading">
         <div>
           <h2 className="brand section-title">Laporan stok & pergerakan</h2>
-          <p className="stock-caption">Saldo dihitung dari seluruh ledger. Filter tanggal hanya berlaku untuk riwayat pergerakan. Harga dan HPP tidak ditampilkan di laporan ini.</p>
+          <p className="stock-caption">Saldo dihitung dari seluruh ledger. Ringkasan menghitung baris saldo produk/kondisi agar satuan berbeda tidak dijumlahkan. Filter tanggal hanya berlaku untuk riwayat pergerakan.</p>
         </div>
         <span className="section-meta">Admin</span>
       </div>
@@ -210,14 +209,27 @@ export function AdminStockReport({ today }: Props) {
         </div>
         {error && <p className="operation-message error" role="alert">{error}</p>}
         <div className="report-summary-grid">
-          <article className="report-summary-card"><span>Total stok di semua lokasi</span><strong>{quantity(Number(summary.total_quantity))}</strong></article>
-          <article className="report-summary-card"><span>Stok baik / layak jual</span><strong>{quantity(Number(summary.sellable_quantity))}</strong></article>
-          <article className="report-summary-card"><span>Rusak / reject / kedaluwarsa</span><strong>{quantity(Number(summary.non_sellable_quantity))}</strong></article>
+          <article className="report-summary-card"><span>Saldo produk-lokasi</span><strong>{quantity(Number(summary.balance_line_count))}</strong></article>
+          <article className="report-summary-card"><span>Saldo baik / layak jual</span><strong>{quantity(Number(summary.sellable_line_count))}</strong></article>
+          <article className="report-summary-card"><span>Saldo rusak / reject / kedaluwarsa</span><strong>{quantity(Number(summary.non_sellable_line_count))}</strong></article>
           <article className="report-summary-card"><span>Saldo negatif terdeteksi</span><strong>{summary.negative_balance_count}</strong></article>
           <article className="report-summary-card"><span>Lokasi dengan stok</span><strong>{report?.locations.length ?? 0}</strong></article>
           <article className="report-summary-card"><span>Mutasi pada periode</span><strong>{report?.movement_count ?? 0}</strong></article>
         </div>
 
+        <div className="report-table-heading"><div><strong>Ringkasan lokasi</strong><span>Jumlah saldo produk/kondisi; satuan tiap produk tidak dicampur</span></div></div>
+        <div className="report-table-wrap">
+          <table className="report-table">
+            <thead><tr><th>Lokasi</th><th>Jenis lokasi</th><th>Baris saldo</th><th>Saldo negatif</th></tr></thead>
+            <tbody>
+              {!busy && report?.locations.length === 0 && <tr><td colSpan={4} className="report-empty">Belum ada lokasi dengan saldo stok.</td></tr>}
+              {report?.locations.map((row) => <tr key={row.location_id}>
+                <td>{row.location_name}</td><td>{locationLabel[row.location_type] ?? row.location_type}</td>
+                <td>{quantity(Number(row.balance_line_count))}</td><td>{quantity(Number(row.negative_balance_count))}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
         <div className="report-table-heading"><div><strong>Saldo per lokasi</strong><span>Stok terkini berdasarkan ledger, bukan hanya periode yang dipilih</span></div>{busy && <span className="report-loading"><LoaderCircle size={15} className="spin"/> Memuat</span>}</div>
         <div className="report-table-wrap">
           <table className="report-table">

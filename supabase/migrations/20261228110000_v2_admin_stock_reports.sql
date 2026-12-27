@@ -43,9 +43,9 @@ BEGIN
     HAVING sum(im.quantity_delta_base) <> 0
   )
   SELECT jsonb_build_object(
-    'total_quantity', coalesce(sum(quantity), 0),
-    'sellable_quantity', coalesce(sum(quantity) FILTER (WHERE stock_condition = 'good'), 0),
-    'non_sellable_quantity', coalesce(sum(quantity) FILTER (WHERE stock_condition <> 'good'), 0),
+    'balance_line_count', count(*),
+    'sellable_line_count', count(*) FILTER (WHERE stock_condition = 'good'),
+    'non_sellable_line_count', count(*) FILTER (WHERE stock_condition <> 'good'),
     'negative_balance_count', count(*) FILTER (WHERE quantity < 0)
   )
   INTO v_summary
@@ -66,22 +66,20 @@ BEGIN
       sl.id,
       sl.name,
       sl.location_type,
-      coalesce(sum(b.quantity), 0)::numeric(20,6) AS total_quantity,
-      coalesce(sum(b.quantity) FILTER (WHERE b.stock_condition = 'good'), 0)::numeric(20,6) AS sellable_quantity,
-      coalesce(sum(b.quantity) FILTER (WHERE b.stock_condition <> 'good'), 0)::numeric(20,6) AS non_sellable_quantity
+      count(b.product_id)::bigint AS balance_line_count,
+      count(b.product_id) FILTER (WHERE b.quantity < 0)::bigint AS negative_balance_count
     FROM public.stock_locations sl
     LEFT JOIN balances b ON b.stock_location_id = sl.id
     GROUP BY sl.id, sl.name, sl.location_type
-    HAVING coalesce(sum(b.quantity), 0) <> 0
+    HAVING count(b.product_id) > 0
     ORDER BY sl.location_type, sl.name
   )
   SELECT coalesce(jsonb_agg(jsonb_build_object(
     'location_id', id,
     'location_name', name,
     'location_type', location_type,
-    'total_quantity', total_quantity,
-    'sellable_quantity', sellable_quantity,
-    'non_sellable_quantity', non_sellable_quantity
+    'balance_line_count', balance_line_count,
+    'negative_balance_count', negative_balance_count
   ) ORDER BY location_type, name), '[]'::jsonb)
   INTO v_locations
   FROM location_totals;
