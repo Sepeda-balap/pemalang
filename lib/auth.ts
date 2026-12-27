@@ -11,6 +11,12 @@ export type AppProfile = {
   is_active: boolean;
 };
 
+export async function hasAuthenticatedUser(): Promise<boolean> {
+  const supabase = await createServerSupabaseClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return Boolean(user && !error);
+}
+
 export async function getAppProfile(): Promise<AppProfile | null> {
   const supabase = await createServerSupabaseClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { LockKeyhole, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,8 +28,7 @@ export function LoginForm() {
       return;
     }
 
-    const next = searchParams.get("next");
-    router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.replace("/");
     router.refresh();
   }
 

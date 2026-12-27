@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
-import { getAppProfile } from "@/lib/auth";
+import { getAppProfile, hasAuthenticatedUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
-  const profile = await getAppProfile();
-  if (profile) redirect(profile.role === "admin" ? "/admin" : "/gudang");
+  const authenticated = await hasAuthenticatedUser();
+  if (authenticated) {
+    const profile = await getAppProfile();
+    if (profile) redirect(profile.role === "admin" ? "/admin" : "/gudang");
+    redirect("/access-pending");
+  }
 
   return (
     <main className="login-layout">
