@@ -18,7 +18,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | RPC penjualan | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Atribusi salesperson dan driver snapshot, snapshot harga privat, pengurangan stok, COGS HPP rata-rata tertimbang |
 | RPC retur stok | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Sisa stok dari kendaraan/lokasi sales kembali ke gudang; kondisi non-baik direklasifikasi ke non-sellable |
 | Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
-| Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
+| Master data | UI Admin awal + RPC migration 006 | Tambah kategori, satuan, produk, pemasok, kendaraan, driver, sales; lokasi stok kendaraan/sales dibuat otomatis; penugasan driver per kendaraan |
 | UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, dan retur stok; mobile-first; master data/laporan belum ada |
 | Dashboard Admin omzet/HPP/laba | UI ringkasan bulan berjalan tersedia melalui RPC Admin; menunggu migration lokal dan transaksi nyata | Angka dihitung dari private.sales dan private.sale_items; tidak memakai data contoh |
 | Laporan periodik lengkap dan ekspor | Belum | Laporan mingguan/tahunan dan ekspor Excel belum tersedia |
@@ -71,3 +71,4 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - Penjualan dari kendaraan mengambil snapshot driver dari penugasan kendaraan yang aktif saat transaksi; penjualan dari lokasi sales tidak memiliki driver kendaraan. Satu nomor penjualan dibatasi pada satu lokasi sumber agar atribusi driver konsisten.
 
 - Migration 005 mencatat driver aktif kendaraan ke snapshot penjualan; penjualan dari lokasi sales tidak memerlukan driver kendaraan.
+\n- Admin Master Data menyediakan form tambah kategori, satuan, produk, pemasok, kendaraan, driver, sales, dan penugasan driver kendaraan.\n

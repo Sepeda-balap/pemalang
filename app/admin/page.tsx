@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
+import { AdminMasterData } from "@/components/admin-master-data";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,26 @@ export default async function AdminPage() {
     .eq("status", "pending_pricing")
     .order("created_at", { ascending: true });
 
+
+  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult] = await Promise.all([
+    db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
+    db.from("units").select("id,code,name").eq("is_active", true).order("name"),
+    db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
+    db.from("suppliers").select("id,supplier_code,name").eq("is_active", true).order("name"),
+    db.from("vehicles").select("id,vehicle_code,name,license_plate").eq("is_active", true).order("name"),
+    db.from("drivers").select("id,driver_code,full_name").eq("is_active", true).order("full_name"),
+    db.from("salespeople").select("id,salesperson_code,full_name").eq("is_active", true).order("full_name"),
+  ]);
+  const masterData = {
+    categories: categoriesResult.data ?? [],
+    units: unitsResult.data ?? [],
+    products: productsMasterResult.data ?? [],
+    suppliers: suppliersResult.data ?? [],
+    vehicles: vehiclesResult.data ?? [],
+    drivers: driversResult.data ?? [],
+    salespeople: salespeopleResult.data ?? [],
+  };
+
   const receiptRows = receipts ?? [];
   const receiptIds = receiptRows.map((receipt) => receipt.id);
   type ReceiptItemRow = {
@@ -142,6 +163,7 @@ export default async function AdminPage() {
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
+        <AdminMasterData {...masterData}/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
