@@ -3,7 +3,7 @@
 Tanggal pembaruan: 2026-12-27
 
 ## Status ringkas
-Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase lokal. RPC penerimaan barang, penetapan harga Admin, dan transfer stok sudah tersedia. UI penerimaan barang, penetapan harga Admin, dan transfer gudang-ke-lokasi sudah terhubung ke RPC. RPC penjualan dan retur telah ditambahkan; UI penjualan/retur terhubung ke Gudang. Dashboard Admin menampilkan omzet bersih, HPP, dan laba kotor bulan berjalan. Master data, laporan, dan uji alur transaksi sukses masih belum selesai. Aplikasi belum siap dipakai operasional.
+Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase lokal. RPC penerimaan barang, penetapan harga Admin, dan transfer stok sudah tersedia. UI penerimaan barang, penetapan harga Admin, dan transfer gudang-ke-lokasi sudah terhubung ke RPC. RPC penjualan dan retur telah ditambahkan; UI penjualan/retur terhubung ke Gudang. Dashboard Admin menampilkan omzet bersih, HPP, dan laba kotor bulan berjalan. Master data dan UI stok awal sudah tersedia; laporan periodik dan uji alur transaksi sukses masih belum selesai. Aplikasi belum siap dipakai operasional.
 
 | Area | Status | Catatan |
 |---|---|---|
@@ -17,9 +17,9 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | Transfer stok | UI Gudang + RPC tersedia; uji alur sukses belum dicatat | Draft, dispatch ke transit, dan receive di tujuan; tujuan kendaraan/lokasi sales |
 | RPC penjualan | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Atribusi salesperson dan driver snapshot, snapshot harga privat, pengurangan stok, COGS HPP rata-rata tertimbang |
 | RPC retur stok | Implementasi migration 005; UI Gudang terhubung; CI aplikasi lulus; belum diuji DB lokal | Sisa stok dari kendaraan/lokasi sales kembali ke gudang; kondisi non-baik direklasifikasi ke non-sellable |
-| Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
+| Opening stock | RPC migration 007 + UI Admin | Posting stok awal multi-item, harga beli/jual, kondisi stok, ledger stok dan HPP; belum diuji transaksi pada DB lokal |\n| Adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
 | Master data | UI Admin awal + RPC migration 006 | Tambah kategori, satuan, produk, pemasok, kendaraan, driver, sales; lokasi stok kendaraan/sales dibuat otomatis; penugasan driver per kendaraan |
-| UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, dan retur stok; mobile-first; master data/laporan belum ada |
+| UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, retur stok, master data, dan stok awal; mobile-first; laporan periodik belum ada |
 | Dashboard Admin omzet/HPP/laba | UI ringkasan bulan berjalan tersedia melalui RPC Admin; menunggu migration lokal dan transaksi nyata | Angka dihitung dari private.sales dan private.sale_items; tidak memakai data contoh |
 | Laporan periodik lengkap dan ekspor | Belum | Laporan mingguan/tahunan dan ekspor Excel belum tersedia |
 | GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI diuji ulang: audit, lint, typecheck, dan build lulus pada commit 94f0196 |
@@ -71,4 +71,4 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - Penjualan dari kendaraan mengambil snapshot driver dari penugasan kendaraan yang aktif saat transaksi; penjualan dari lokasi sales tidak memiliki driver kendaraan. Satu nomor penjualan dibatasi pada satu lokasi sumber agar atribusi driver konsisten.
 
 - Migration 005 mencatat driver aktif kendaraan ke snapshot penjualan; penjualan dari lokasi sales tidak memerlukan driver kendaraan.
-\n- Admin Master Data menyediakan form tambah kategori, satuan, produk, pemasok, kendaraan, driver, sales, dan penugasan driver kendaraan.\n
+\n- Admin Master Data menyediakan form tambah kategori, satuan, produk, pemasok, kendaraan, driver, sales, dan penugasan driver kendaraan.\n\n- Admin: form stok awal multi-item dengan harga beli/jual dan klasifikasi barang baik/non-sellable; memanggil RPC atomik `rpc_admin_post_opening_stock`. Form hanya memakai satuan dasar produk agar faktor konversi tidak ambigu.\n

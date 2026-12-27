@@ -228,3 +228,16 @@ a { color: inherit; text-decoration: none; }
 @media(max-width:420px) {
   .master-form-row,.master-product-fields { grid-template-columns:1fr; }
 }
+
+
+/* Admin opening stock */
+.opening-stock-section { display:grid; gap:16px; padding:20px; margin:24px 0; }
+.opening-stock-form { display:grid; gap:15px; }
+.opening-stock-lines { display:grid; gap:12px; }
+.opening-stock-line { border:1px solid var(--border); border-radius:14px; padding:14px; min-width:0; }
+.opening-line-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; font-size:13px; }
+.opening-line-fields { display:grid; grid-template-columns:minmax(220px,2fr) repeat(4,minmax(120px,1fr)); gap:10px; }
+.opening-product-field small { display:block; color:var(--muted); font-size:10px; margin-top:4px; }
+.opening-stock-warning { border-radius:10px; padding:12px; background:var(--surface-muted); color:var(--muted); font-size:12px; line-height:1.6; }
+@media(max-width:900px) { .opening-line-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .opening-product-field { grid-column:1 / -1; } }
+@media(max-width:480px) { .opening-stock-section { padding:14px; } .opening-line-fields { grid-template-columns:1fr; } .opening-product-field { grid-column:auto; } }

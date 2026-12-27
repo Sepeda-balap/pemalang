@@ -5,6 +5,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
 import { AdminMasterData } from "@/components/admin-master-data";
+import { AdminOpeningStock } from "@/components/admin-opening-stock";
 
 export const dynamic = "force-dynamic";
 
@@ -164,6 +165,7 @@ export default async function AdminPage() {
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
         <AdminMasterData {...masterData}/>
+        <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
