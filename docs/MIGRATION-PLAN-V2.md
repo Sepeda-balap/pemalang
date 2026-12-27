@@ -151,3 +151,31 @@ Langkah aman:
 5. Setelah data yang perlu dipertahankan dipastikan dan user menyetujui cutover, arsipkan/nonaktifkan modul lama dan lakukan penghapusan legacy secara terencana.
 
 Tidak ada perubahan database produksi pada tahap dokumentasi ini.
+
+
+## 9. Audit legacy dan keputusan environment
+
+Audit read-only tanggal 27 Desember 2026 dicatat di `docs/LEGACY-DATABASE-AUDIT-V2.md`.
+
+Temuan utama:
+- Supabase mencatat 16 migration, tetapi baseline migration pertama tidak ditemukan di branch repository.
+- Database lama masih memiliki fungsi yang mengunci transfer pada konsinyasi serta fungsi payroll/keuangan.
+- Satu trigger Auth membuat profil baru; helper role dan RPC lama menggunakan SECURITY DEFINER.
+- Tabel lama belum memiliki master kendaraan/salespeople dan lokasi masih dibatasi pada gudang/konsinyasi.
+- Karena baseline repo tidak lengkap, jangan jalankan `supabase db reset` atau `db push` pada project lama.
+
+Keputusan implementasi:
+- V2 dibangun pada project Supabase development terpisah dan database lokal kosong.
+- Project lama dipertahankan sementara sebagai sumber referensi dan backup; bukan target deployment V2.
+- Lengkapi Supabase CLI project config dan migration chain V2 di branch redesign.
+- Migration initial dibuat melalui `supabase migration new` setelah setup CLI tervalidasi; jangan membuat timestamp migration secara manual.
+- Jalankan reset hanya terhadap database lokal disposable, lalu deploy hanya ke project development setelah review dan persetujuan.
+- Cutover produksi dilakukan setelah seluruh pengujian dan backup/restore berhasil.
+
+## 10. Aturan keamanan migration V2
+
+- Public tables: RLS wajib dan grant Data API eksplisit sesuai role; jangan mengandalkan default exposure.
+- Private schema: tidak diekspos ke Data API dan tidak diberi akses langsung kepada Gudang.
+- Privileged RPC: `SECURITY DEFINER` hanya bila benar-benar diperlukan, `SET search_path = ''`, objek fully qualified, validasi `auth.uid()` dan role aktif, revoke EXECUTE dari PUBLIC/anon, grant hanya ke role yang diperlukan.
+- View yang diakses client: `security_invoker=true`.
+- Jangan gunakan user-editable `user_metadata` sebagai sumber otorisasi.
