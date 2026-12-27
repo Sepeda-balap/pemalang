@@ -562,11 +562,12 @@ Laba kotor yang ditampilkan adalah **omzet bersih dikurangi HPP, sebelum ongkos 
 Rancangan ini sudah menetapkan struktur domain dan alur. Sebelum SQL migration dibuat, beberapa detail teknis perlu dikunci saat review:
 
 1. **Pembulatan HPP:** simpan biaya rata-rata dengan 6 desimal; nilai COGS per item dibulatkan ke 2 desimal. Total nilai persediaan dihitung dari ledger biaya dengan aturan pembulatan konsisten.
-2. **Stok awal:** perlu proses import saldo awal per produk dan lokasi serta nilai HPP awal per produk; setiap saldo awal harus punya dokumen dan audit.
-3. **Transfer:** gunakan lokasi transit agar stok yang sedang dibawa dapat dilihat dan tidak dihitung seolah masih di sumber/tujuan.
-4. **Retur rusak:** tetap tercatat sebagai stok fisik milik usaha, tetapi tidak tersedia untuk dijual. Write-off adalah transaksi terpisah oleh Admin.
-5. **Supplier:** master supplier disediakan sebagai referensi penerimaan; tidak ada modul utang atau pembayaran pemasok.
-6. **Penghapusan akun/master:** nonaktifkan (soft disable) jika sudah pernah direferensikan transaksi.
+2. **Pemisahan stok rusak:** kuantitas dan nilai stok non-layak jual dipisahkan dari stok good agar tidak mencemari moving average HPP barang yang bisa dijual.
+3. **Stok awal:** perlu proses import saldo awal per produk, lokasi, kondisi, serta nilai tercatat sellable/non-sellable; setiap saldo awal harus punya dokumen dan audit.
+4. **Transfer:** gunakan lokasi transit agar stok yang sedang dibawa dapat dilihat dan tidak dihitung seolah masih di sumber/tujuan.
+5. **Retur rusak:** tetap tercatat sebagai stok fisik milik usaha, tetapi tidak tersedia untuk dijual. Nilainya tetap di pool non-sellable sampai direklasifikasi atau di-write-off melalui transaksi Admin.
+6. **Supplier:** master supplier disediakan sebagai referensi penerimaan; tidak ada modul utang atau pembayaran pemasok.
+7. **Penghapusan akun/master:** nonaktifkan (soft disable) jika sudah pernah direferensikan transaksi.
 
 ## 10. Yang tidak termasuk ERD V2
 
