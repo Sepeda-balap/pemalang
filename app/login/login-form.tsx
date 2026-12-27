@@ -35,17 +35,17 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <label htmlFor="email" className="mb-2 block text-sm font-semibold">Email</label>
+    <form onSubmit={handleSubmit}>
+      <div className="login-field">
+        <label htmlFor="email" className="login-label">Email</label>
         <input id="email" type="email" autoComplete="username" required className="input" placeholder="nama@contoh.com" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
-      <div>
-        <label htmlFor="password" className="mb-2 block text-sm font-semibold">Kata sandi</label>
+      <div className="login-field">
+        <label htmlFor="password" className="login-label">Kata sandi</label>
         <input id="password" type="password" autoComplete="current-password" required minLength={8} className="input" placeholder="Masukkan kata sandi" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={loading} className="btn-primary w-full">
+      {error && <p role="alert" className="login-error">{error}</p>}
+      <button type="submit" disabled={loading} className="btn-primary login-submit">
         {loading ? <LoaderCircle size={18} className="animate-spin" /> : <LockKeyhole size={17} />}
         {loading ? "Memeriksa akun..." : "Masuk"}
       </button>
