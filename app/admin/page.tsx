@@ -12,6 +12,7 @@ type RecentSale = {
   sale_no: string;
   sale_date: string;
   salesperson_name: string;
+  driver_name: string | null;
   omzet: number;
 };
 

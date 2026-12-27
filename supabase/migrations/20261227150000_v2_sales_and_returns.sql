@@ -1,5 +1,9 @@
 BEGIN;
 
+ALTER TABLE private.sales
+  ADD COLUMN driver_id_snapshot uuid REFERENCES public.drivers(id) ON DELETE RESTRICT;
+CREATE INDEX sales_driver_snapshot_idx ON private.sales(driver_id_snapshot);
+
 -- Sales are recorded by the warehouse user without accepting or returning
 -- any price fields. Current selling price and moving-average HPP are read
 -- exclusively from private tables inside this transaction.
@@ -36,6 +40,8 @@ DECLARE
   v_after_value numeric(20,2);
   v_line_id uuid;
   v_location_type text;
+  v_first_source_id uuid;
+  v_driver_id uuid;
 BEGIN
   v_actor := private.require_app_actor(false, p_sale_date);
 
@@ -258,6 +264,7 @@ BEGIN
       'sale_no', trim(p_sale_no),
       'sale_date', p_sale_date,
       'salesperson_id', p_salesperson_id,
+      'driver_id_snapshot', v_driver_id,
       'item_count', jsonb_array_length(p_items)
     )
   );

@@ -20,7 +20,8 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
 | Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
 | UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, dan retur stok; mobile-first; master data/laporan belum ada |
-| Dashboard Admin omzet/HPP/laba | UI ringkasan bulan berjalan tersedia melalui RPC Admin; menunggu migration lokal dan transaksi nyata | Angka dihitung dari private.sales dan private.sale_items; tidak memakai data contoh |\n| Laporan periodik lengkap dan ekspor | Belum | Laporan mingguan/tahunan dan ekspor Excel belum tersedia |
+| Dashboard Admin omzet/HPP/laba | UI ringkasan bulan berjalan tersedia melalui RPC Admin; menunggu migration lokal dan transaksi nyata | Angka dihitung dari private.sales dan private.sale_items; tidak memakai data contoh |
+| Laporan periodik lengkap dan ekspor | Belum | Laporan mingguan/tahunan dan ekspor Excel belum tersedia |
 | GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI diuji ulang: audit, lint, typecheck, dan build lulus pada commit 94f0196 |
 | Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
@@ -39,21 +40,32 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - 001: schema inti dan ledger stok/biaya.
 - 002: grants, RLS, dan helper akses.
 - 003: penerimaan barang, penetapan harga Admin, dan transfer.
-- 004: validasi payload JSON untuk penerimaan, penetapan harga, dan transfer.\n- 005: RPC penjualan dan retur stok; belum diterapkan ke database lokal.
+- 004: validasi payload JSON untuk penerimaan, penetapan harga, dan transfer.
+- 005: RPC penjualan dan retur stok; belum diterapkan ke database lokal.
 
 ## Uji lokal yang sudah dilaporkan
 - Migration 001–004 tercatat applied pada database lokal.
 - Semua uji negatif payload NULL/array kosong untuk receipt dan transfer serta NULL untuk pricing lulus.
 - Fungsi RPC receipt, transfer, pricing terdeteksi SECURITY DEFINER.
 - authenticated dapat menjalankan tiga RPC publik; anon tidak dapat menjalankan.
-- Belum ada bukti uji transaksi sukses end-to-end atau uji stok/HPP sesudah posting.\n- Migration penjualan/retur baru ditambahkan ke branch; belum diterapkan ke Supabase lokal.
+- Belum ada bukti uji transaksi sukses end-to-end atau uji stok/HPP sesudah posting.
+- Migration penjualan/retur baru ditambahkan ke branch; belum diterapkan ke Supabase lokal.
 
 
 ## Implementasi UI terbaru
-- Gudang: ringkasan stok gudang pusat per produk, dipisahkan stok baik dan non-sellable; hanya kuantitas yang terlihat. Perhitungan diambil dari ledger inventory_movements.\n- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
+- Gudang: ringkasan stok gudang pusat per produk, dipisahkan stok baik dan non-sellable; hanya kuantitas yang terlihat. Perhitungan diambil dari ledger inventory_movements.
+- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
 - Gudang: form transfer stok gudang pusat ke kendaraan atau lokasi sales; transfer dikirim melalui status transit dan dapat dikonfirmasi diterima.
 - Admin: daftar penerimaan pending pricing, input harga beli dan harga jual per item, lalu posting melalui RPC.
 - Query halaman Gudang hanya memilih master produk/satuan/lokasi dan data transfer operasional; tidak memilih tabel biaya atau harga.
 - Layout form dibuat responsif untuk layar kecil.
 - CI awal menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. GitHub Actions pada commit `295f505` lulus untuk audit, lint, typecheck, dan production build. GitHub Actions pada commit `3f41996` juga lulus untuk audit, lint, typecheck, dan production build.
-\n- Gudang: form penjualan multi-item per sales dan sumber lokasi stok. Browser tidak mengirim/membaca harga; RPC mengambil harga aktif dari schema private dan menghitung HPP.\n- Gudang: form retur sisa stok kendaraan/lokasi sales ke gudang pusat; kondisi baik dan non-baik dipisahkan, dengan reklasifikasi HPP untuk kondisi non-baik.\n\n- Dashboard Admin memanggil RPC publik yang memeriksa role Admin dan mengembalikan agregat finansial; tabel private tidak diekspos melalui Data API.\n\n- RPC ringkasan finansial Admin hanya dapat dieksekusi authenticated dan memvalidasi role dari public.profiles; hasilnya agregat omzet/HPP/laba dan lima penjualan terbaru.\n\n- Penjualan dari kendaraan mengambil snapshot driver dari penugasan kendaraan yang aktif saat transaksi; penjualan dari lokasi sales tidak memiliki driver kendaraan. Satu nomor penjualan dibatasi pada satu lokasi sumber agar atribusi driver konsisten.\n
+
+- Gudang: form penjualan multi-item per sales dan sumber lokasi stok. Browser tidak mengirim/membaca harga; RPC mengambil harga aktif dari schema private dan menghitung HPP.
+- Gudang: form retur sisa stok kendaraan/lokasi sales ke gudang pusat; kondisi baik dan non-baik dipisahkan, dengan reklasifikasi HPP untuk kondisi non-baik.
+
+- Dashboard Admin memanggil RPC publik yang memeriksa role Admin dan mengembalikan agregat finansial; tabel private tidak diekspos melalui Data API.
+
+- RPC ringkasan finansial Admin hanya dapat dieksekusi authenticated dan memvalidasi role dari public.profiles; hasilnya agregat omzet/HPP/laba dan lima penjualan terbaru.
+
+- Penjualan dari kendaraan mengambil snapshot driver dari penugasan kendaraan yang aktif saat transaksi; penjualan dari lokasi sales tidak memiliki driver kendaraan. Satu nomor penjualan dibatasi pada satu lokasi sumber agar atribusi driver konsisten.
