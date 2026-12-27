@@ -1,18 +1,37 @@
-import { ArrowDownToLine, ArrowLeftRight, ClipboardCheck, Package, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { WarehouseOperations } from "@/components/warehouse-operations";
 
 export const dynamic = "force-dynamic";
 
-const tasks = [
-  { title: "Penerimaan barang", description: "Catat jenis barang dan jumlah yang diterima.", icon: ArrowDownToLine },
-  { title: "Transfer kendaraan", description: "Catat barang yang keluar gudang menuju mobil.", icon: ArrowLeftRight },
-  { title: "Retur barang", description: "Pisahkan barang kembali yang baik dan yang rusak.", icon: ClipboardCheck },
-  { title: "Lihat persediaan", description: "Pantau jumlah stok tanpa informasi harga.", icon: Package },
-];
+function jakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
 
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
+  const db = createAdminSupabaseClient() as any;
+  const [productsResult, unitsResult, locationsResult, centralResult, transfersResult] = await Promise.all([
+    db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
+    db.from("units").select("id,code,name").eq("is_active", true).order("name"),
+    db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
+    db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
+    db.from("stock_transfers").select("id,transfer_no,transfer_date,destination_location_id").eq("status", "dispatched").order("created_at", { ascending: false }),
+  ]);
+  const products = (productsResult.data ?? []).map((product: any) => ({
+    ...product,
+    unit: (unitsResult.data ?? []).find((unit: any) => unit.id === product.base_unit_id)?.code ?? "unit",
+  }));
+  const destinations = locationsResult.data ?? [];
+  const pendingTransfers = (transfersResult.data ?? []).map((transfer: any) => ({
+    id: transfer.id,
+    transfer_no: transfer.transfer_no,
+    transfer_date: transfer.transfer_date,
+    destination_name: destinations.find((location: any) => location.id === transfer.destination_location_id)?.name ?? "Lokasi tujuan",
+  }));
+
   return (
     <>
       <AppHeader name={profile.display_name} roleLabel="Operasional Gudang"/>
@@ -21,30 +40,30 @@ export default async function WarehousePage() {
           <div>
             <p className="eyebrow">Area kerja gudang</p>
             <h1 className="brand page-title">Halo, {profile.display_name}</h1>
-            <p className="page-description">Catat pergerakan barang dengan cepat melalui ponsel atau komputer.</p>
+            <p className="page-description">Catat penerimaan dan perpindahan barang melalui ponsel atau komputer.</p>
           </div>
         </div>
-        <section className="surface info-panel" style={{gridTemplateColumns:"1fr",marginBottom:26}}>
-          <div style={{display:"flex",alignItems:"flex-start",gap:16}}>
+        <section className="surface info-panel warehouse-access-panel">
+          <div className="warehouse-access-copy">
             <div className="module-icon"><ShieldCheck size={21}/></div>
             <div>
               <h2 className="info-title">Akses Gudang terbatas</h2>
-              <p className="info-copy">Halaman ini dirancang hanya untuk data barang, jumlah, kondisi, dan lokasi. Harga beli, harga jual, HPP, omzet, serta laba tidak ditampilkan kepada akun Gudang.</p>
+              <p className="info-copy">Akun Gudang hanya dapat mengelola jenis barang, jumlah, kondisi, dan lokasi. Harga beli, harga jual, HPP, omzet, serta laba tidak tersedia di halaman ini.</p>
             </div>
           </div>
         </section>
-        <h2 className="brand section-title" style={{marginBottom:14}}>Aktivitas gudang</h2>
-        <section className="dashboard-grid">
-          {tasks.map(({title, description, icon: Icon}) => (
-            <article key={title} className="surface module-card">
-              <div className="module-icon"><Icon size={20}/></div>
-              <h3 className="module-title">{title}</h3>
-              <p className="module-description">{description}</p>
-              <p className="module-state">Form transaksi sedang disiapkan</p>
-            </article>
-          ))}
-        </section>
-        <p className="page-footnote">Input transaksi menggunakan tanggal WIB; transaksi hari sebelumnya tidak dapat diedit oleh akun Gudang.</p>
+        {centralResult.data ? (
+          <WarehouseOperations
+            products={products}
+            destinations={destinations}
+            pendingTransfers={pendingTransfers}
+            today={jakartaDate()}
+            centralWarehouseId={centralResult.data.id}
+          />
+        ) : (
+          <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
+        )}
+        <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB. Transaksi akun Gudang dibatasi pada tanggal kalender berjalan.</p>
       </main>
     </>
   );
