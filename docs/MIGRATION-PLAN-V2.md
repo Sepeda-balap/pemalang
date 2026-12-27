@@ -139,39 +139,47 @@ Keputusan yang sudah ditetapkan:
 - Penjualan dan detail harga/HPP hanya dapat diakses Admin.
 - Ongkos angkut, gaji/payroll, fee sales, konsinyasi, dan keuangan umum tidak dimodelkan.
 
-## 8. Penyesuaian strategi terhadap database lama
+## 8. Penyesuaian strategi setelah project lama dihapus
 
-Karena aplikasi lama tidak lagi menjadi target operasional, desain V2 tidak perlu mempertahankan bentuk tabel lama untuk kompatibilitas. Namun, pemisahan desain dari legacy **bukan izin untuk langsung menghapus tabel produksi**.
+Project Supabase lama `pemalang` telah dihapus atas keputusan pemilik. Project tersebut bukan lagi target aplikasi V2. Tidak ada proses pemindahan schema atau data dari project lama ke V2.
 
-Langkah aman:
-1. Simpan backup database lama dan verifikasi pemulihannya.
-2. Audit data, fungsi, trigger, view, policy, FK, dan dependency legacy.
-3. Bangun serta uji schema V2 dari database development kosong berdasarkan ERD.
-4. Tentukan cutover: migrasi project Supabase yang ada secara terkontrol atau gunakan project/database baru.
-5. Setelah data yang perlu dipertahankan dipastikan dan user menyetujui cutover, arsipkan/nonaktifkan modul lama dan lakukan penghapusan legacy secara terencana.
+Langkah implementasi:
+1. Gunakan project Supabase baru `pemalang-v2` sebagai target V2.
+2. Bangun schema dari ERD V2 pada migration chain yang baru dan reproducible.
+3. Uji schema pada local Supabase terlebih dahulu.
+4. Setelah seluruh pengujian dan review keamanan lulus, terapkan migration ke project `pemalang-v2`.
+5. Jangan menjalankan perintah reset terhadap remote project. Reset hanya untuk database lokal disposable.
 
-Tidak ada perubahan database produksi pada tahap dokumentasi ini.
+## 9. Audit legacy dan status environment
 
+Audit read-only terhadap project lama sebelum penghapusan dicatat di `docs/LEGACY-DATABASE-AUDIT-V2.md`. Temuan audit tetap berguna sebagai referensi desain, tetapi bukan instruksi untuk mengakses atau memulihkan project yang telah dihapus.
 
-## 9. Audit legacy dan keputusan environment
+Project baru:
+- Nama: `pemalang-v2`
+- Project ref: `apxewtuwkpclsbqkyies`
+- Region: Singapore (`ap-southeast-1`)
+- PostgreSQL: 17
+- Status saat diperiksa: `ACTIVE_HEALTHY`
+- Database saat pemeriksaan: belum memiliki tabel dan belum memiliki migration.
 
-Audit read-only tanggal 27 Desember 2026 dicatat di `docs/LEGACY-DATABASE-AUDIT-V2.md`.
+Repository:
+- Branch: `redesign/warehouse-omzet-v2`
+- Konfigurasi Supabase CLI: `supabase/config.toml`
+- Status implementasi: `docs/IMPLEMENTATION-STATUS-V2.md`
 
-Temuan utama:
-- Supabase mencatat 16 migration, tetapi baseline migration pertama tidak ditemukan di branch repository.
-- Database lama masih memiliki fungsi yang mengunci transfer pada konsinyasi serta fungsi payroll/keuangan.
-- Satu trigger Auth membuat profil baru; helper role dan RPC lama menggunakan SECURITY DEFINER.
-- Tabel lama belum memiliki master kendaraan/salespeople dan lokasi masih dibatasi pada gudang/konsinyasi.
-- Karena baseline repo tidak lengkap, jangan jalankan `supabase db reset` atau `db push` pada project lama.
+Kendala saat ini:
+- Supabase CLI dan Docker/Podman tidak tersedia di lingkungan eksekusi yang dipakai untuk sesi ini.
+- Karena migration wajib dibuat dengan `supabase migration new`, file migration belum dibuat secara manual.
+- Local reset, pengujian RPC/RLS, dan deployment remote belum dilakukan.
+- Jangan menganggap konfigurasi CLI tervalidasi sampai diperiksa menggunakan versi CLI yang dipasang pada mesin pengembangan.
 
-Keputusan implementasi:
-- V2 dibangun pada project Supabase development terpisah dan database lokal kosong.
-- Project lama dipertahankan sementara sebagai sumber referensi dan backup; bukan target deployment V2.
-- Lengkapi Supabase CLI project config dan migration chain V2 di branch redesign.
-- Migration initial dibuat melalui `supabase migration new` setelah setup CLI tervalidasi; jangan membuat timestamp migration secara manual.
-- Jalankan reset hanya terhadap database lokal disposable, lalu deploy hanya ke project development setelah review dan persetujuan.
-- Cutover produksi dilakukan setelah seluruh pengujian dan backup/restore berhasil.
-
+Urutan berikutnya:
+1. Validasi config dengan Supabase CLI.
+2. Buat migration dengan `supabase migration new`.
+3. Implementasikan schema dari ERD dan uji pada local Supabase.
+4. Jalankan test fungsional, integritas HPP, RLS, dan advisors.
+5. Terapkan migration ke project V2 setelah review dan persetujuan.
+ 
 ## 10. Aturan keamanan migration V2
 
 - Public tables: RLS wajib dan grant Data API eksplisit sesuai role; jangan mengandalkan default exposure.
