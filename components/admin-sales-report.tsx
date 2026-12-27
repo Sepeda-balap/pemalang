@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, FileSpreadsheet, LoaderCircle, Search } from "lucide-react";
+import { Download, FileSpreadsheet, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type ReportSummary = {

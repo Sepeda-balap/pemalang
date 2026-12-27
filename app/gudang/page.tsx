@@ -108,6 +108,13 @@ export default async function WarehousePage() {
               today={jakartaDate()}
               centralWarehouseId={centralResult.data.id}
             />
+            <WarehouseSalesReturns
+              products={products}
+              locations={destinations}
+              salespeople={salespeopleResult.data ?? []}
+              today={jakartaDate()}
+              centralWarehouseId={centralResult.data.id}
+            />
           </>
         ) : (
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, RotateCcw, ShoppingCart, LoaderCircle } from "lucide-react";
+import { RotateCcw, ShoppingCart, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Product = { id: string; sku: string; name: string; base_unit_id: string; unit: string };
