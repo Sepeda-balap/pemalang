@@ -25,7 +25,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private
-  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
+  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
 
@@ -184,6 +184,8 @@ $$;
 -- 5. DEFENSE-IN-DEPTH: KEEP ALL PRIVATE TABLES CLOSED
 -- ------------------------------------------------------------
 
+GRANT USAGE ON SCHEMA private TO service_role;
+
 REVOKE ALL ON TABLE
   private.product_sale_prices,
   private.goods_receipt_item_costs,
@@ -192,7 +194,17 @@ REVOKE ALL ON TABLE
   private.inventory_cost_balances,
   private.inventory_cost_movements,
   private.audit_logs
-FROM PUBLIC, anon, authenticated, service_role;
+FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE
+  private.product_sale_prices,
+  private.goods_receipt_item_costs,
+  private.sales,
+  private.sale_items,
+  private.inventory_cost_balances,
+  private.inventory_cost_movements,
+  private.audit_logs
+TO service_role;
 
 ALTER TABLE private.product_sale_prices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.goods_receipt_item_costs ENABLE ROW LEVEL SECURITY;
