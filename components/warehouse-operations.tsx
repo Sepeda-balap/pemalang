@@ -79,7 +79,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
     }
   }
 
-  async function submitTransfer(event: React.FormEvent<HTMLFormElement>) {
+  async function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy("transfer");
     setMessage(null);
@@ -132,7 +132,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
     router.refresh();
   }
 
-  const formRow = (items: ItemDraft[], setter: React.Dispatch<React.SetStateAction<ItemDraft[]>>, index: number, key: string) => (
+  const formRow = (items: ItemDraft[], setter: Dispatch<SetStateAction<ItemDraft[]>>, index: number, key: string) => (
     <div className="operation-item" key={key}>
       <label className="field-label">Barang
         <select className="input" value={items[index].product_id} onChange={(e) => updateItem(setter, index, { product_id: e.target.value })} required>
