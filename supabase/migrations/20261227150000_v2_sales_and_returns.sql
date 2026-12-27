@@ -145,7 +145,7 @@ BEGIN
       AND unit_id = v_unit_id
       AND valid_until IS NULL
     ORDER BY valid_from DESC
-    LIMIT 1;
+    LIMIT 1 FOR SHARE;
 
     IF v_sale_price IS NULL THEN
       RAISE EXCEPTION 'Harga jual aktif belum ditetapkan untuk barang % dan satuan %',
@@ -292,7 +292,7 @@ BEGIN
   FROM public.stock_locations
   WHERE id = p_destination_location_id AND is_active IS TRUE;
 
-  IF v_source_type NOT IN ('vehicle', 'salesperson')
+  IF v_source_type IS NULL OR v_source_type NOT IN ('vehicle', 'salesperson')
      OR v_destination_type IS DISTINCT FROM 'central_warehouse' THEN
     RAISE EXCEPTION 'Retur stok harus berasal dari kendaraan/lokasi sales dan kembali ke gudang pusat';
   END IF;

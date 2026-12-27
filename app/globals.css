@@ -171,3 +171,16 @@ a { color: inherit; text-decoration: none; }
   .stock-overview { padding:15px; }
   .stock-table th,.stock-table td { padding:11px 8px; font-size:12px; }
 }
+
+
+/* Warehouse sales and stock return forms */
+.warehouse-sales-returns { display:grid; gap:14px; margin-top:28px; }
+.sale-line,.return-line { grid-template-columns:minmax(0,1fr) minmax(120px,.55fr) auto; }
+.sale-line .field-label,.return-line .field-label { margin:0; }
+.sale-line .field-label select,.return-line .field-label select { margin-top:7px; }
+.return-line { grid-template-columns:minmax(0,1fr) minmax(110px,.5fr) minmax(130px,.65fr) auto; }
+.warehouse-sales-returns .operation-heading { align-items:flex-start; }
+@media(max-width:760px) {
+  .sale-line,.return-line { grid-template-columns:1fr 1fr; }
+  .sale-line .field-label:first-child,.return-line .field-label:first-child { grid-column:1 / -1; }
+}
