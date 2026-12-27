@@ -25,7 +25,7 @@ function newItem(): ItemDraft {
 
 export function WarehouseOperations({ products, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
   const router = useRouter();
-  const supabase = useMemo(() => createClient() as any, []);
+  const supabase = useMemo(() => createClient(), []);
   const [receiptNo, setReceiptNo] = useState("");
   const [receiptItems, setReceiptItems] = useState<ItemDraft[]>([newItem()]);
   const [receiptNotes, setReceiptNotes] = useState("");
@@ -59,13 +59,13 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Jumlah barang harus lebih dari nol.");
         return { product_id: product.id, unit_id: product.base_unit_id, quantity, condition: item.condition };
       });
-      const { error } = await supabase.rpc("rpc_create_goods_receipt", {
+      const { error } = await supabase.rpc("rpc_create_goods_receipt" as never, {
         p_receipt_no: receiptNo.trim(),
         p_supplier_id: null,
         p_receipt_date: today,
         p_items: items,
         p_notes: receiptNotes.trim() || null,
-      });
+      } as never);
       if (error) throw error;
       setReceiptNo("");
       setReceiptItems([newItem()]);
@@ -95,7 +95,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
         return { product_id: product.id, unit_id: product.base_unit_id, quantity };
       });
       const transferType = destination.location_type === "vehicle" ? "warehouse_to_vehicle" : "warehouse_to_salesperson";
-      const { data: transferId, error: createError } = await supabase.rpc("rpc_create_stock_transfer", {
+      const { data: transferId, error: createError } = await supabase.rpc("rpc_create_stock_transfer" as never, {
         p_transfer_no: transferNo.trim(),
         p_transfer_type: transferType,
         p_source: centralWarehouseId,
@@ -103,9 +103,9 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
         p_transfer_date: today,
         p_items: items,
         p_notes: transferNotes.trim() || null,
-      });
+      } as never);
       if (createError) throw createError;
-      const { error: dispatchError } = await supabase.rpc("rpc_dispatch_stock_transfer", { p_transfer_id: transferId });
+      const { error: dispatchError } = await supabase.rpc("rpc_dispatch_stock_transfer" as never, { p_transfer_id: transferId as string } as never);
       if (dispatchError) {
         setMessage({ kind: "error", text: "Transfer tercatat sebagai draft, tetapi belum berhasil dikirim: " + dispatchError.message });
       } else {
@@ -125,7 +125,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
   async function receiveTransfer(id: string) {
     setBusy("receive:" + id);
     setMessage(null);
-    const { error } = await supabase.rpc("rpc_receive_stock_transfer", { p_transfer_id: id });
+    const { error } = await supabase.rpc("rpc_receive_stock_transfer" as never, { p_transfer_id: id } as never);
     if (error) setMessage({ kind: "error", text: "Penerimaan transfer gagal: " + error.message });
     else setMessage({ kind: "success", text: "Transfer diterima. Stok telah masuk ke lokasi tujuan." });
     setBusy("");
