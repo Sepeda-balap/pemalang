@@ -7,7 +7,7 @@ Tanggal pembaruan: 2026-12-27
 
 | Area | Status | Catatan |
 |---|---|---|
-| Repository / branch | Tersinkron | Branch kerja berisi commit `3d82187` saat pembaruan ini |
+| Repository / branch | Tersinkron | Branch kerja berisi commit `4304fc5` saat verifikasi build |
 | Supabase lokal | Selesai lokal | Docker stack berjalan menurut verifikasi terminal pengguna |
 | Supabase project config | Selesai | `supabase/config.toml` mengarah ke project V2 `apxewtuwkpclsbqkyies` |
 | Migration awal V2 | Tersinkron | `20261227124248_initial_warehouse_omzet_v2.sql` |
@@ -16,12 +16,13 @@ Tanggal pembaruan: 2026-12-27
 | RPC transaksi bisnis | Belum | Belum ada RPC bisnis; mutasi stok/biaya wajib atomik |
 | Database TypeScript | Tersinkron | `types/database.ts` |
 | Supabase browser/server client | Ada | Cookie SSR client menggunakan `@supabase/ssr` |
-| Login dan session middleware | Implementasi awal | Cookie session dan validasi identitas; perlu lint/build serta uji lokal |
+| Login dan session middleware | Implementasi awal | Cookie session dan validasi identitas; lint, typecheck, dan production build lolos pada checkout lokal pengguna |
 | Profile / role guard | Implementasi awal | Role dibaca dari `public.profiles` melalui server-only secret client; bukan dari user_metadata |
 | Halaman Admin / Gudang | Kerangka awal | Responsif; modul masih placeholder, belum terhubung ke transaksi |
 | Master data dan transaksi | Belum | Menunggu policies, RPC, dan UI |
 | Dashboard/laporan/ekspor | Belum | Belum ada angka bisnis; tidak menampilkan data contoh palsu |
-| Uji build dan trial end-to-end | Belum | Perlu dijalankan pada checkout lokal setelah sinkronisasi |
+| Lint / typecheck / production build | Lolos lokal | Dikonfirmasi pengguna setelah sinkronisasi commit `4304fc5` pada 2026-12-27 |
+| Trial autentikasi dan transaksi end-to-end | Belum | Belum diuji dengan akun dan data lokal |
 | Deployment produksi | Belum | Supabase remote tidak disentuh |
 
 ## Lingkungan
@@ -44,10 +45,9 @@ Tanggal pembaruan: 2026-12-27
 - Jangan menjalankan migration ke Supabase remote sebelum seluruh uji lokal lulus dan pengguna menyetujui.
 
 ## Langkah aktif berikutnya
-1. Sinkronkan branch terbaru ke komputer lokal dan jalankan lint, typecheck, serta build.
-2. Buat migration berikutnya menggunakan `npx supabase migration new v2_security_and_access`.
-3. Implementasikan grants, RLS policies, provisioning profil, dan RPC dengan uji akses role Admin/Gudang.
-4. Implementasikan alur penerimaan, transfer kendaraan, retur, dan penjualan melalui ledger atomik.
-5. Implementasikan dashboard, laporan, audit, dan ekspor Excel.
-6. Jalankan reset migration dan trial end-to-end di Supabase lokal.
-7. Minta persetujuan eksplisit sebelum menyentuh Supabase remote atau deployment produksi.
+1. Buat migration berikutnya menggunakan `npx supabase migration new v2_security_and_access`.
+2. Implementasikan grants selektif, RLS policies, provisioning profil, dan RPC dengan uji akses role Admin/Gudang.
+3. Implementasikan alur penerimaan, transfer kendaraan, retur, dan penjualan melalui ledger atomik.
+4. Implementasikan dashboard, laporan, audit, dan ekspor Excel.
+5. Jalankan reset migration dan trial end-to-end di Supabase lokal.
+6. Minta persetujuan eksplisit sebelum menyentuh Supabase remote atau deployment produksi.
