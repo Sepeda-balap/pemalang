@@ -2,8 +2,8 @@ import { BarChart3, Boxes, ClipboardList, FileSpreadsheet, PackagePlus, ShieldCh
 import { requireRole } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -24,26 +24,170 @@ type MonthlySummary = {
 };
 
 function jakartaDate() {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
 
 function rupiah(value: number) {
-  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
+
+const modules = [
+  { title: "Master Barang", description: "Produk, kategori, satuan, dan harga.", icon: Boxes },
+  { title: "Barang Masuk", description: "Penerimaan, pemeriksaan, dan penetapan harga beli.", icon: PackagePlus },
+  { title: "Armada & Transfer", description: "Perpindahan stok gudang ke kendaraan dan antar kendaraan.", icon: Truck },
+  { title: "Penjualan & Retur", description: "Penjualan per sales serta retur barang baik dan rusak.", icon: ClipboardList },
+  { title: "Dashboard Omzet", description: "Omzet bersih, HPP, dan laba kotor.", icon: BarChart3 },
+  { title: "Laporan & Ekspor", description: "Rekap stok dan transaksi untuk Excel.", icon: FileSpreadsheet },
+];
+
+export default async function AdminPage() {
+  const profile = await requireRole("admin");
   const db = createAdminSupabaseClient();
   const userDb = await createServerSupabaseClient();
   const today = jakartaDate();
   const monthStart = today.slice(0, 8) + "01";
+
   const { data: summaryData, error: summaryError } = await userDb.rpc(
     "rpc_admin_monthly_sales_summary" as never,
     { p_start: monthStart, p_end: today } as never,
   );
-  if (summaryError) throw new Error("Gagal memuat ringkasan penjualan: " + summaryError.message);
+  if (summaryError) {
+    throw new Error("Gagal memuat ringkasan penjualan: " + summaryError.message);
+  }
   const summary = summaryData as unknown as MonthlySummary;
   const omzetMonth = Number(summary?.omzet ?? 0);
   const cogsMonth = Number(summary?.cogs ?? 0);
   const grossProfitMonth = Number(summary?.gross_profit ?? omzetMonth - cogsMonth);
   const recentSales = summary?.recent_sales ?? [];
   const transactionCount = Number(summary?.transaction_count ?? 0);
+
+  const { data: receipts } = await db
+    .from("goods_receipts")
+    .select("id,receipt_no,receipt_date")
+    .eq("status", "pending_pricing")
+    .order("created_at", { ascending: true });
+
+  const receiptRows = receipts ?? [];
+  const receiptIds = receiptRows.map((receipt) => receipt.id);
+  type ReceiptItemRow = {
+    id: string;
+    receipt_id: string;
+    product_id: string;
+    unit_id: string;
+    quantity: number;
+    condition: string;
+  };
+  let receiptItems: ReceiptItemRow[] = [];
+  let productRows: { id: string; sku: string; name: string }[] = [];
+  let unitRows: { id: string; code: string; name: string }[] = [];
+
+  if (receiptIds.length > 0) {
+    const [itemsResult, productsResult, unitsResult] = await Promise.all([
+      db.from("goods_receipt_items")
+        .select("id,receipt_id,product_id,unit_id,quantity,condition")
+        .in("receipt_id", receiptIds),
+      db.from("products").select("id,sku,name"),
+      db.from("units").select("id,code,name"),
+    ]);
+    receiptItems = itemsResult.data ?? [];
+    productRows = productsResult.data ?? [];
+    unitRows = unitsResult.data ?? [];
+  }
+
+  const productById = new Map(productRows.map((product) => [product.id, product]));
+  const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
+  const pendingReceipts = receiptRows.map((receipt) => ({
+    ...receipt,
+    items: receiptItems
+      .filter((item) => item.receipt_id === receipt.id)
+      .map((item) => ({
+        id: item.id,
+        quantity: item.quantity,
+        condition: item.condition,
+        product_name: productById.get(item.product_id)?.name ?? "Barang",
+        sku: productById.get(item.product_id)?.sku ?? "-",
+        unit: unitById.get(item.unit_id)?.code ?? "-",
+      })),
+  }));
+
+  return (
+    <>
+      <AppHeader name={profile.display_name} roleLabel="Administrator"/>
+      <main className="page-wrap app-main">
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">Ringkasan operasional</p>
+            <h1 className="brand page-title">Dashboard Admin</h1>
+            <p className="page-description">Kontrol persediaan dan kinerja penjualan dari satu tempat.</p>
+          </div>
+          <div className="access-pill"><ShieldCheck size={15}/> Akses administrator</div>
+        </div>
+        <section className="surface info-panel">
+          <div>
+            <h2 className="info-title">Alur penerimaan barang</h2>
+            <p className="info-copy">Gudang mencatat jenis barang, jumlah, dan kondisi. Admin menetapkan harga beli serta harga jual sebelum penerimaan diposting dan stok bertambah. Harga tidak pernah ditampilkan pada akun Gudang.</p>
+          </div>
+          <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
+        </section>
+        <AdminReceiptPricing receipts={pendingReceipts}/>
+        <section className="admin-financial-section">
+          <div className="section-heading">
+            <div>
+              <h2 className="brand section-title">Omzet bulan berjalan</h2>
+              <p className="stock-caption">{monthStart} sampai {today} · berdasarkan transaksi yang sudah diposting</p>
+            </div>
+          </div>
+          <div className="financial-grid">
+            <article className="surface financial-card"><span>Omzet bersih</span><strong>{rupiah(omzetMonth)}</strong></article>
+            <article className="surface financial-card"><span>HPP barang terjual</span><strong>{rupiah(cogsMonth)}</strong></article>
+            <article className="surface financial-card"><span>Laba kotor</span><strong>{rupiah(grossProfitMonth)}</strong></article>
+          </div>
+          <section className="surface recent-sales-card">
+            <div className="section-heading">
+              <h3 className="brand section-title">Penjualan terbaru</h3>
+              <span className="section-meta">{transactionCount} transaksi bulan ini</span>
+            </div>
+            {recentSales.length === 0 ? (
+              <p className="empty-state">Belum ada penjualan yang diposting bulan ini.</p>
+            ) : (
+              <div className="recent-sales-list">
+                {recentSales.map((sale) => (
+                  <div className="recent-sale-row" key={sale.id}>
+                    <div><strong>{sale.sale_no}</strong><span>{sale.sale_date} · {sale.salesperson_name}</span></div>
+                    <strong>{rupiah(Number(sale.omzet))}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </section>
+        <div className="section-heading admin-module-heading">
+          <h2 className="brand section-title">Modul aplikasi</h2>
+          <span className="section-meta">Fitur aktif bertahap</span>
+        </div>
+        <section className="dashboard-grid">
+          {modules.map(({ title, description, icon: Icon }) => (
+            <article key={title} className="surface module-card">
+              <div className="module-icon"><Icon size={20}/></div>
+              <h3 className="module-title">{title}</h3>
+              <p className="module-description">{description}</p>
+              <p className="module-state">Tahap implementasi berikutnya</p>
+            </article>
+          ))}
+        </section>
+        <p className="page-footnote">Gudang & Omzet V2 · Zona waktu operasional Asia/Jakarta</p>
+      </main>
+    </>
+  );
+}
