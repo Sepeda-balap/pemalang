@@ -3,56 +3,38 @@
 Tanggal pembaruan: 2026-12-27
 
 ## Status ringkas
-**Fondasi database V2, autentikasi, dan kebijakan baca dasar sudah ada di GitHub. Aplikasi belum siap operasional: RPC transaksi, UI transaksi, dan uji end-to-end masih harus diselesaikan.**
+Fondasi database, autentikasi, read policies, dan RPC penerimaan/transfer tahap pertama sudah ditulis. Aplikasi belum siap operasional; penjualan, retur, UI transaksi, dan trial end-to-end masih harus diselesaikan.
 
 | Area | Status | Catatan |
 |---|---|---|
-| Repository / branch | Tersinkron | Branch kerja redesign/warehouse-omzet-v2; migration keamanan dibuat pada commit 48db577 |
-| Supabase lokal | Selesai lokal | Docker stack berjalan menurut verifikasi terminal pengguna |
-| Supabase project config | Selesai | supabase/config.toml mengarah ke project V2 apxewtuwkpclsbqkyies |
-| Migration awal V2 | Tersinkron | 20261227124248_initial_warehouse_omzet_v2.sql |
-| Migration keamanan V2 | Ditulis di GitHub | 20261227134733_v2_security_and_access.sql; belum diuji pada database lokal |
-| RLS | Disiapkan | Policy baca hanya untuk profil aktif; seluruh tabel tetap memakai RLS |
-| Grants | Disiapkan | Client authenticated hanya SELECT pada tabel operasional; tidak ada direct write |
-| Privasi finansial | Dipertahankan | Harga, HPP, penjualan, saldo biaya, dan audit privat tidak diberi akses tabel ke client |
-| RPC transaksi bisnis | Belum | Seluruh mutasi bisnis harus dibuat sebagai RPC terotorisasi dan atomik |
-| Database TypeScript | Tersinkron | types/database.ts |
-| Supabase browser/server client | Ada | Cookie SSR client menggunakan @supabase/ssr |
-| Login dan session middleware | Implementasi awal | Cookie session dan validasi identitas; lint, typecheck, dan production build lolos pada checkout lokal pengguna |
-| Profile / role guard | Implementasi awal | Role dibaca dari public.profiles melalui server-only secret client; bukan dari user_metadata |
-| Halaman Admin / Gudang | Kerangka awal | Responsif; modul masih placeholder, belum terhubung ke transaksi |
-| Master data dan transaksi | Belum | Menunggu RPC dan UI |
-| Dashboard/laporan/ekspor | Belum | Belum ada angka bisnis; tidak menampilkan data contoh palsu |
-| Lint / typecheck / production build | Lolos lokal | Dikonfirmasi pengguna setelah sinkronisasi commit 4304fc5 pada 2026-12-27 |
-| Uji migration dan RLS lokal | Menunggu | Harus dijalankan dengan Supabase lokal; remote tidak disentuh |
-| Trial autentikasi dan transaksi end-to-end | Belum | Belum diuji dengan akun dan data lokal |
-| Deployment produksi | Belum | Supabase remote tidak disentuh |
+| Repository / branch | Tersinkron | redesign/warehouse-omzet-v2 |
+| Supabase lokal | Berjalan | PostgreSQL 17; migration 001–002 diterapkan lokal |
+| Migration 001–002 | Diterapkan lokal | Fondasi schema, grants, dan RLS |
+| Migration 003 | Ditulis, belum diuji lokal | RPC penerimaan barang, penetapan harga Admin, transfer, dispatch, dan receive |
+| Penerimaan barang | Menunggu uji lokal | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
+| Penetapan harga dan HPP | Menunggu uji lokal | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
+| Transfer stok | Menunggu uji lokal | Draft, dispatch ke lokasi transit, dan penerimaan di tujuan |
+| RPC penjualan | Belum | Atribusi salesperson, snapshot harga, pengurangan stok, COGS |
+| RPC retur | Belum | Pemisahan barang baik/rusak dan perlakuan HPP |
+| Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
+| UI Admin / Gudang | Kerangka awal | Belum terhubung ke RPC; harus mobile-first |
+| Dashboard, laporan, ekspor | Belum | Tidak boleh memakai angka contoh |
+| Lint / typecheck / build | Lolos pada checkout lokal sebelumnya | Ulangi setelah sinkronisasi |
+| Uji migration dan RPC lokal | Menunggu | Jangan jalankan ke Supabase remote |
+| Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
-## Lingkungan
-- Repository: Sepeda-balap/pemalang
-- Branch kerja: redesign/warehouse-omzet-v2
-- Supabase project: pemalang-v2 (ref apxewtuwkpclsbqkyies)
-- PostgreSQL 17; Supabase CLI 3.8.0; Docker Engine 29.10.2.
-- Migration awal: supabase/migrations/20261227124248_initial_warehouse_omzet_v2.sql.
-- Migration keamanan: supabase/migrations/20261227134733_v2_security_and_access.sql.
-- Generated types: types/database.ts.
-- Remote migration: belum dilakukan.
-
-## Keamanan yang wajib dipertahankan
+## Keamanan
 - Role berasal dari public.profiles, bukan user_metadata.
-- Secret key hanya di server runtime; tidak boleh memakai prefix NEXT_PUBLIC_.
-- Harga beli, harga jual, HPP, omzet, dan laba hanya dapat diakses admin.
-- User Gudang hanya melihat data kuantitas, kondisi, dan lokasi.
-- Client tidak mendapat direct write ke tabel transaksi, ledger, atau finansial. Mutasi harus melalui RPC terotorisasi dan atomik.
-- Helper RLS berada di schema private, memakai SECURITY DEFINER dengan search_path kosong, hanya mengembalikan boolean, dan hanya dapat dieksekusi role authenticated.
-- Semua batas edit harian menggunakan tanggal kalender Asia/Jakarta.
-- Transaksi posted dikoreksi melalui reversal/audit, bukan dihapus.
-- Jangan menjalankan migration ke Supabase remote sebelum seluruh uji lokal lulus dan pengguna menyetujui.
+- Harga beli/jual, HPP, omzet, dan laba hanya untuk Admin.
+- User Gudang hanya mengirim/melihat kuantitas, kondisi, dan lokasi.
+- Browser tidak mendapat direct table write; perubahan melalui RPC SECURITY DEFINER.
+- Tanggal edit Gudang menggunakan kalender Asia/Jakarta.
+- Koreksi posted dilakukan melalui reversal/audit, bukan penghapusan.
+- Supabase remote tidak boleh dimigrasikan sebelum seluruh uji lokal lulus dan pengguna menyetujui.
 
-## Langkah aktif berikutnya
-1. Tarik migration keamanan terbaru ke checkout lokal.
-2. Terapkan dan uji migration pada Supabase lokal; periksa grants, RLS, dan isolasi finansial untuk role anon/authenticated.
-3. Implementasikan RPC transaksi bisnis: penerimaan dan penetapan harga, transfer kendaraan, retur, penjualan, HPP moving weighted average, reversal, dan audit.
-4. Implementasikan UI Gudang dan Admin yang responsif.
-5. Jalankan trial end-to-end di Supabase lokal.
-6. Minta persetujuan eksplisit sebelum menyentuh Supabase remote atau deployment produksi.
+## RPC Migration 003
+- rpc_create_goods_receipt: membuat penerimaan pending_pricing tanpa menerima harga.
+- rpc_price_and_post_goods_receipt: Admin menetapkan harga beli/jual dan mem-post penerimaan.
+- rpc_create_stock_transfer: membuat draft dan lokasi transit.
+- rpc_dispatch_stock_transfer: memindahkan stok sumber ke transit.
+- rpc_receive_stock_transfer: memindahkan stok transit ke lokasi tujuan.
