@@ -45,8 +45,13 @@ Urutan implementasi ditujukan untuk menghasilkan satu aplikasi utuh yang dapat m
 - [ ] Uji akses langsung/API agar Gudang tidak dapat membaca data finansial.
 - [ ] Uji batas tanggal WIB, saldo negatif, concurrency, reversal.
 - [ ] Uji tampilan ponsel dan desktop.
-- [ ] Build, lint, typecheck, migration reset, dan acceptance test lulus.
-- [ ] Persetujuan eksplisit sebelum migration remote dan deployment.
+- [ ] Build, lint, typecheck, dan CI lulus.
+- [ ] Terapkan perubahan database yang diperlukan ke environment aplikasi setelah persetujuan eksplisit.
+- [ ] Trial terpadu dilakukan langsung melalui aplikasi dengan data dan akun uji yang ditandai jelas; tidak ada trial lokal terpisah.
+- [ ] Setelah seluruh skenario lulus, minta persetujuan eksplisit dan sepakati cakupan pembersihan data uji.
+- [ ] Bersihkan hanya data trial secara terkontrol; jangan menghapus schema atau akun Admin tanpa keputusan eksplisit.
+- [ ] Verifikasi database bersih dari transaksi uji, akses tetap berfungsi, lalu siapkan data operasional awal.
+- [ ] Persetujuan eksplisit sebelum deployment/aktivasi operasional.
 
 ## Prinsip
-Fitur inti harus terintegrasi sebelum trial utama. Pemeriksaan kecil tetap dilakukan saat pengembangan, tetapi jangan mengulang audit tanpa kebutuhan atau menjadikan eksperimen parsial sebagai tujuan.
+Fitur inti harus terintegrasi sebelum trial aplikasi. Pengujian dilakukan langsung melalui aplikasi sesuai keputusan pengguna; tidak perlu memaksakan trial lokal terpisah. Pembersihan data dilakukan setelah trial selesai, dengan cakupan yang disetujui dan tanpa menghapus struktur database.
