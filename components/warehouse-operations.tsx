@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowLeftRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -46,7 +46,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
     setter((current) => current.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   }
 
-  async function submitReceipt(event: React.FormEvent<HTMLFormElement>) {
+  async function submitReceipt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy("receipt");
     setMessage(null);
@@ -143,7 +143,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
       <label className="field-label">Jumlah
         <input className="input" type="number" min="0.000001" step="0.000001" value={items[index].quantity} onChange={(e) => updateItem(setter, index, { quantity: e.target.value })} required />
       </label>
-      {key === "receipt" && <label className="field-label">Kondisi
+      {key.startsWith("receipt") && <label className="field-label">Kondisi
         <select className="input" value={items[index].condition} onChange={(e) => updateItem(setter, index, { condition: e.target.value })}>
           <option value="good">Baik</option><option value="damaged">Rusak</option><option value="reject">Reject</option><option value="expired">Kedaluwarsa</option>
         </select>
@@ -161,7 +161,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
           <form onSubmit={submitReceipt}>
             <label className="field-label">Nomor penerimaan<input className="input" value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} placeholder="PB-20261227-001" required /></label>
             <div className="operation-lines">
-              {receiptItems.map((_, index) => formRow(receiptItems, setReceiptItems, index, "receipt"))}
+              {receiptItems.map((_, index) => formRow(receiptItems, setReceiptItems, index, "receipt-" + index))}
             </div>
             <button type="button" className="btn-quiet" onClick={() => setReceiptItems((current) => [...current, newItem()])}>+ Tambah barang</button>
             <label className="field-label">Catatan (opsional)<textarea className="input operation-textarea" value={receiptNotes} onChange={(e) => setReceiptNotes(e.target.value)} /></label>
@@ -180,7 +180,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
               </select>
             </label>
             <div className="operation-lines">
-              {transferItems.map((_, index) => formRow(transferItems, setTransferItems, index, "transfer"))}
+              {transferItems.map((_, index) => formRow(transferItems, setTransferItems, index, "transfer-" + index))}
             </div>
             <button type="button" className="btn-quiet" onClick={() => setTransferItems((current) => [...current, newItem()])}>+ Tambah barang</button>
             <label className="field-label">Catatan (opsional)<textarea className="input operation-textarea" value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} /></label>
