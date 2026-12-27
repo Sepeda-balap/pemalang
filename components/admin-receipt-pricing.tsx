@@ -50,11 +50,11 @@ export function AdminReceiptPricing({ receipts }: { receipts: Receipt[] }) {
         }
         return { receipt_item_id: item.id, purchase_unit_price: purchase, sale_unit_price: sale };
       });
-      const supabase = createClient() as any;
-      const { error } = await supabase.rpc("rpc_price_and_post_goods_receipt", {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("rpc_price_and_post_goods_receipt" as never, {
         p_receipt_id: receipt.id,
         p_pricing: pricing,
-      });
+      } as never);
       if (error) throw error;
       setMessage({ kind: "success", text: "Harga berhasil disimpan. Penerimaan diposting dan stok masuk ke gudang." });
       router.refresh();
