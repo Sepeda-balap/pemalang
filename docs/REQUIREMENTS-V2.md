@@ -123,12 +123,12 @@ Tujuan barang keluar harus dipilih:
 
 ## 8. HPP dan nilai persediaan
 
-- Metode biaya: rata-rata tertimbang.
+- Metode biaya: **moving weighted average / rata-rata tertimbang bergerak**.
 - Dasar biaya pembelian untuk versi ini adalah harga beli barang; biaya angkut dikelola di luar aplikasi.
 - Transfer antar lokasi tidak mengubah total nilai persediaan usaha.
-- Saat penjualan diposting, sistem mengurangi stok sumber dan mencatat HPP sesuai metode rata-rata tertimbang.
+- Setiap penerimaan stok layak jual memperbarui rata-rata biaya; penjualan menggunakan rata-rata yang berlaku saat diposting.
 - Barang rusak/reject dicatat terpisah dan tidak dianggap stok layak jual.
-- Metode yang dipakai adalah **moving weighted average / rata-rata tertimbang bergerak**. Setiap penerimaan stok layak jual memperbarui rata-rata biaya; penjualan menggunakan rata-rata yang berlaku saat diposting. Transfer antar lokasi tidak mengubah rata-rata.
+- Transfer antar lokasi tidak mengubah rata-rata biaya.
 
 ## 9. Audit, koreksi, dan penguncian
 
