@@ -123,3 +123,31 @@ Tidak ada menu Payroll, Keuangan Umum, Toko Konsinyasi, Piutang/Setoran Toko, Fe
 - Jangan menganggap status website Vercel sebagai bukti seluruh fitur telah siap operasional.
 - Jangan mengubah production database sebelum migration V2 diuji dan baseline migration dapat direkonstruksi.
 - Jangan mengaktifkan Cloudflare Pages sebelum kompatibilitas Next.js runtime, server routes, dan Supabase SSR diverifikasi.
+
+
+## 7. Keputusan desain ERD yang telah dikonfirmasi
+
+Dokumen ERD lengkap berada di `docs/ERD-DATABASE-V2.md` dan menjadi acuan struktur database V2.
+
+Keputusan yang sudah ditetapkan:
+- Database V2 dirancang sebagai model domain baru, bukan memaksakan tabel operasional lama.
+- HPP menggunakan **moving weighted average** pada tingkat produk.
+- Harga beli, harga jual, omzet, diskon, HPP, dan nilai persediaan dipisahkan ke schema `private`; data kuantitas operasional Gudang berada di `public`.
+- Ledger kuantitas `inventory_movements` menjadi sumber kebenaran stok.
+- Lokasi stok meliputi gudang pusat, kendaraan, sales, dan transit.
+- Transfer melewati lokasi transit agar barang dalam perjalanan tetap tercatat sebagai persediaan milik usaha.
+- Penjualan dan detail harga/HPP hanya dapat diakses Admin.
+- Ongkos angkut, gaji/payroll, fee sales, konsinyasi, dan keuangan umum tidak dimodelkan.
+
+## 8. Penyesuaian strategi terhadap database lama
+
+Karena aplikasi lama tidak lagi menjadi target operasional, desain V2 tidak perlu mempertahankan bentuk tabel lama untuk kompatibilitas. Namun, pemisahan desain dari legacy **bukan izin untuk langsung menghapus tabel produksi**.
+
+Langkah aman:
+1. Simpan backup database lama dan verifikasi pemulihannya.
+2. Audit data, fungsi, trigger, view, policy, FK, dan dependency legacy.
+3. Bangun serta uji schema V2 dari database development kosong berdasarkan ERD.
+4. Tentukan cutover: migrasi project Supabase yang ada secara terkontrol atau gunakan project/database baru.
+5. Setelah data yang perlu dipertahankan dipastikan dan user menyetujui cutover, arsipkan/nonaktifkan modul lama dan lakukan penghapusan legacy secara terencana.
+
+Tidak ada perubahan database produksi pada tahap dokumentasi ini.
