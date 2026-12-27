@@ -128,7 +128,7 @@ Tujuan barang keluar harus dipilih:
 - Transfer antar lokasi tidak mengubah total nilai persediaan usaha.
 - Saat penjualan diposting, sistem mengurangi stok sumber dan mencatat HPP sesuai metode rata-rata tertimbang.
 - Barang rusak/reject dicatat terpisah dan tidak dianggap stok layak jual.
-- Detail teknis apakah rata-rata tertimbang dihitung bergerak setiap penerimaan atau periodik harus dipastikan sebelum implementasi final HPP.
+- Metode yang dipakai adalah **moving weighted average / rata-rata tertimbang bergerak**. Setiap penerimaan stok layak jual memperbarui rata-rata biaya; penjualan menggunakan rata-rata yang berlaku saat diposting. Transfer antar lokasi tidak mengubah rata-rata.
 
 ## 9. Audit, koreksi, dan penguncian
 
