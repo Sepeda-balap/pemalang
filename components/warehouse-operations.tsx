@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowLeftRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -14,6 +14,7 @@ type Props = {
   destinations: Location[];
   pendingTransfers: PendingTransfer[];
   today: string;
+  centralWarehouseId: string;
 };
 
 type ItemDraft = { product_id: string; quantity: string; condition: string };
@@ -22,7 +23,7 @@ function newItem(): ItemDraft {
   return { product_id: "", quantity: "1", condition: "good" };
 }
 
-export function WarehouseOperations({ products, destinations, pendingTransfers, today }: Props) {
+export function WarehouseOperations({ products, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
   const router = useRouter();
   const supabase = useMemo(() => createClient() as any, []);
   const [receiptNo, setReceiptNo] = useState("");
@@ -38,7 +39,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   function updateItem(
-    setter: React.Dispatch<React.SetStateAction<ItemDraft[]>>,
+    setter: Dispatch<SetStateAction<ItemDraft[]>>,
     index: number,
     patch: Partial<ItemDraft>,
   ) {
@@ -97,7 +98,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
       const { data: transferId, error: createError } = await supabase.rpc("rpc_create_stock_transfer", {
         p_transfer_no: transferNo.trim(),
         p_transfer_type: transferType,
-        p_source: (window as any).__centralWarehouseId,
+        p_source: centralWarehouseId,
         p_destination: destinationId,
         p_transfer_date: today,
         p_items: items,
