@@ -7,6 +7,7 @@ import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
 import { AdminMasterData } from "@/components/admin-master-data";
 import { AdminOpeningStock } from "@/components/admin-opening-stock";
 import { AdminSalesReport } from "@/components/admin-sales-report";
+import { AdminStockReport } from "@/components/admin-stock-report";
 
 export const dynamic = "force-dynamic";
 
@@ -168,6 +169,7 @@ export default async function AdminPage() {
         <AdminMasterData {...masterData}/>
         <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
         <AdminSalesReport today={today}/>
+        <AdminStockReport today={today}/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>

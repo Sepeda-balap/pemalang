@@ -23,7 +23,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer, penjualan per sales, retur stok, master data, dan stok awal; mobile-first; laporan periodik belum ada |
 | Dashboard Admin omzet/HPP/laba | UI ringkasan bulan berjalan tersedia melalui RPC Admin; menunggu migration lokal dan transaksi nyata | Angka dihitung dari private.sales dan private.sale_items; tidak memakai data contoh |
 | Laporan penjualan Admin | UI + RPC migration 008 | Filter minggu/bulan/tahun atau tanggal khusus; ringkasan omzet kotor, diskon, omzet bersih, HPP, laba kotor; rincian per barang dan ekspor CSV UTF-8 untuk Excel. Belum diuji pada DB lokal |
-| Laporan stok periodik | Belum | Rekap saldo stok per lokasi dan pergerakan stok masih perlu diselesaikan |
+| Laporan stok & pergerakan | UI + RPC migration 009 | Saldo terkini per lokasi/kondisi dari ledger; mutasi berdasarkan tanggal WIB; harga/HPP tidak ditampilkan; riwayat dibatasi 500 baris per permintaan |
 | GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI diuji ulang: audit, lint, typecheck, dan build lulus pada commit 94f0196 |
 | Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
@@ -47,6 +47,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - 006: RPC master data Admin.
 - 007: posting stok awal dan ledger HPP.
 - 008: laporan penjualan detail dan agregat khusus Admin; belum diterapkan ke database lokal.
+- 009: saldo stok per lokasi dan riwayat mutasi khusus Admin; belum diterapkan ke database lokal.
 
 ## Uji lokal yang sudah dilaporkan
 - Migration 001–004 tercatat applied pada database lokal.
@@ -82,3 +83,4 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - Admin: form stok awal multi-item dengan harga beli/jual dan klasifikasi barang baik/non-sellable; memanggil RPC atomik `rpc_admin_post_opening_stock`. Form hanya memakai satuan dasar produk agar faktor konversi tidak ambigu.
 
 - Admin: laporan penjualan berdasarkan rentang tanggal, pilihan cepat minggu/bulan/tahun, rincian per item, omzet kotor, diskon, omzet bersih, HPP, laba kotor, dan ekspor CSV UTF-8 dengan BOM untuk Microsoft Excel. RPC memeriksa role Admin dan tidak membuka tabel finansial private.
+- Admin: laporan saldo stok terkini per lokasi dan kondisi serta riwayat mutasi berdasarkan rentang tanggal WIB. Saldo dihitung dari seluruh ledger, sedangkan filter tanggal hanya berlaku pada mutasi. Lokasi transit ditampilkan terpisah. Tidak ada harga atau HPP di laporan stok; riwayat dibatasi 500 baris terbaru per permintaan.
