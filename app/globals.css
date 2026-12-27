@@ -131,3 +131,24 @@ a { color: inherit; text-decoration: none; }
   .pending-transfer-row { align-items:flex-start; flex-direction:column; }
   .pending-transfer-row .btn-primary { width:100%; }
 }
+
+
+/* Admin receipt pricing */
+.admin-pricing { display:grid; gap:14px; margin:0 0 32px; }
+.pricing-card { padding:20px; }
+.pricing-card-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; }
+.pricing-card-heading h3 { margin:0; font-size:15px; font-weight:800; }
+.pricing-card-heading p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+.pricing-status { border-radius:999px; background:#fff4df; color:#8a5b16; padding:7px 10px; font-size:10px; font-weight:800; white-space:nowrap; }
+.pricing-items { display:grid; gap:12px; }
+.pricing-item { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr) minmax(150px,.8fr); gap:12px; align-items:end; padding:14px 0; border-top:1px solid var(--line); }
+.pricing-product strong,.pricing-product span { display:block; }
+.pricing-product strong { font-size:13px; }
+.pricing-product span { margin-top:5px; color:var(--muted); font-size:11px; line-height:1.5; }
+.pricing-item .field-label { margin:0; }
+.admin-module-heading { margin-top:34px; }
+@media(max-width:760px) {
+  .pricing-item { grid-template-columns:1fr 1fr; }
+  .pricing-product { grid-column:1 / -1; }
+  .pricing-card-heading { align-items:flex-start; flex-direction:column; }
+}
