@@ -3,7 +3,7 @@
 Tanggal pembaruan: 2026-12-27
 
 ## Status ringkas
-Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase lokal. RPC penerimaan barang, penetapan harga Admin, dan transfer stok sudah tersedia. Aplikasi web masih berupa kerangka autentikasi/dashboard; transaksi penjualan, retur, master data, laporan, dan integrasi UI belum selesai. Aplikasi belum siap dipakai operasional.
+Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase lokal. RPC penerimaan barang, penetapan harga Admin, dan transfer stok sudah tersedia. UI penerimaan barang, penetapan harga Admin, dan transfer gudang-ke-lokasi sudah terhubung ke RPC. Penjualan, retur, master data, laporan, dan uji alur transaksi sukses masih belum selesai. Aplikasi belum siap dipakai operasional.
 
 | Area | Status | Catatan |
 |---|---|---|
@@ -12,16 +12,16 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | Migration 001–004 | Diterapkan lokal | Fondasi schema, RLS/grants, transaksi penerimaan/transfer, validasi payload |
 | RLS dan grants | Lulus pemeriksaan metadata lokal | 25 tabel RLS aktif; authenticated hanya SELECT tabel operasional; tabel private finansial tertutup |
 | RPC input validation | Lulus uji negatif lokal | NULL dan array kosong ditolak; authenticated dapat execute, anon tidak |
-| Penerimaan barang | RPC tersedia; uji alur sukses belum dicatat | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
-| Penetapan harga dan HPP | RPC tersedia; uji alur sukses belum dicatat | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
-| Transfer stok | RPC tersedia; uji alur sukses belum dicatat | Draft, dispatch ke transit, dan receive di tujuan |
+| Penerimaan barang | UI Gudang + RPC tersedia; uji alur sukses belum dicatat | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
+| Penetapan harga dan HPP | UI Admin + RPC tersedia; uji alur sukses belum dicatat | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
+| Transfer stok | UI Gudang + RPC tersedia; uji alur sukses belum dicatat | Draft, dispatch ke transit, dan receive di tujuan; tujuan kendaraan/lokasi sales |
 | RPC penjualan | Belum | Atribusi salesperson, snapshot harga, pengurangan stok, COGS |
 | RPC retur | Belum | Barang baik masuk stok jual; rusak/reject/expired non-sellable |
 | Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
 | Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
-| UI Admin / Gudang | Kerangka awal | Belum terhubung ke RPC; harus mobile-first |
+| UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer dan penerimaan di tujuan tersedia; mobile-first; modul lain belum ada |
 | Dashboard, laporan, ekspor | Belum | Tidak boleh memakai angka contoh |
-| GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build |
+| GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI terakhir menunggu verifikasi ulang setelah perbaikan lint |
 | Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
 ## Keamanan dan aturan operasional
@@ -47,3 +47,12 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 - Fungsi RPC receipt, transfer, pricing terdeteksi SECURITY DEFINER.
 - authenticated dapat menjalankan tiga RPC publik; anon tidak dapat menjalankan.
 - Belum ada bukti uji transaksi sukses end-to-end atau uji stok/HPP sesudah posting.
+
+
+## Implementasi UI terbaru
+- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
+- Gudang: form transfer stok gudang pusat ke kendaraan atau lokasi sales; transfer dikirim melalui status transit dan dapat dikonfirmasi diterima.
+- Admin: daftar penerimaan pending pricing, input harga beli dan harga jual per item, lalu posting melalui RPC.
+- Query halaman Gudang hanya memilih master produk/satuan/lokasi dan data transfer operasional; tidak memilih tabel biaya atau harga.
+- Layout form dibuat responsif untuk layar kecil.
+- CI pertama pada commit UI menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. Hasil CI untuk commit perbaikan terbaru masih menunggu.
