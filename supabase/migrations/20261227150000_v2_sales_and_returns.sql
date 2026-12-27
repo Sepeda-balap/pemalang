@@ -56,10 +56,43 @@ BEGIN
     RAISE EXCEPTION 'Sales tidak aktif atau tidak ditemukan';
   END IF;
 
+  v_first_source_id := (p_items->0->>'source_location_id')::uuid;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_items) e(value)
+    WHERE e.value->>'source_location_id' IS DISTINCT FROM v_first_source_id::text
+  ) THEN
+    RAISE EXCEPTION 'Satu nomor penjualan hanya boleh mengambil stok dari satu lokasi';
+  END IF;
+
+  SELECT sl.location_type, assignment.driver_id
+  INTO v_location_type, v_driver_id
+  FROM public.stock_locations sl
+  LEFT JOIN LATERAL (
+    SELECT vda.driver_id
+    FROM public.vehicle_driver_assignments vda
+    WHERE vda.vehicle_id = sl.vehicle_id
+      AND vda.assigned_from <= now()
+      AND (vda.assigned_until IS NULL OR vda.assigned_until > now())
+    ORDER BY vda.assigned_from DESC
+    LIMIT 1
+  ) assignment ON true
+  WHERE sl.id = v_first_source_id
+    AND sl.is_active IS TRUE;
+
+  IF v_location_type IS NULL OR v_location_type NOT IN ('vehicle', 'salesperson') THEN
+    RAISE EXCEPTION 'Lokasi sumber penjualan tidak valid';
+  END IF;
+  IF v_location_type = 'vehicle' AND v_driver_id IS NULL THEN
+    RAISE EXCEPTION 'Kendaraan belum memiliki penugasan driver aktif';
+  END IF;
+
   INSERT INTO private.sales(
-    sale_no, sale_date, salesperson_id, status, notes, recorded_by
+    sale_no, sale_date, salesperson_id, driver_id_snapshot,
+    status, notes, recorded_by
   )
-  VALUES(trim(p_sale_no), p_sale_date, p_salesperson_id, 'draft', p_notes, v_actor)
+  VALUES(trim(p_sale_no), p_sale_date, p_salesperson_id, v_driver_id,
+         'draft', p_notes, v_actor)
   RETURNING id INTO v_sale_id;
 
   FOR v_item IN
@@ -505,13 +538,15 @@ BEGIN
   FROM (
     SELECT s.id, s.sale_no, s.sale_date,
            sp.full_name AS salesperson_name,
+           d.full_name AS driver_name,
            coalesce(sum(si.net_amount), 0) AS omzet
     FROM private.sales s
     JOIN private.sale_items si ON si.sale_id = s.id
     JOIN public.salespeople sp ON sp.id = s.salesperson_id
+    LEFT JOIN public.drivers d ON d.id = s.driver_id_snapshot
     WHERE s.status = 'posted'
       AND s.sale_date BETWEEN p_start AND p_end
-    GROUP BY s.id, s.sale_no, s.sale_date, s.created_at, sp.full_name
+    GROUP BY s.id, s.sale_no, s.sale_date, s.created_at, sp.full_name, d.full_name
     ORDER BY s.sale_date DESC, s.created_at DESC
     LIMIT 5
   ) recent;

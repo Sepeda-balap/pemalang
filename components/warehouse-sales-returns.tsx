@@ -137,7 +137,7 @@ export function WarehouseSalesReturns({
       {message && <div className={message.kind === "success" ? "operation-message success" : "operation-message error"} role="status">{message.text}</div>}
       <div className="operation-grid">
         <section className="surface operation-card">
-          <div className="operation-heading"><div className="module-icon"><ShoppingCart size={20}/></div><div><h2>Catat penjualan</h2><p>Pilih sales dan sumber stok. Harga dan HPP dihitung sistem, tidak ditampilkan ke Gudang.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><ShoppingCart size={20}/></div><div><h2>Catat penjualan</h2><p>Pilih sales dan sumber stok. Driver diambil otomatis dari penugasan aktif kendaraan. Harga dan HPP dihitung sistem, tidak ditampilkan ke Gudang.</p></div></div>
           <form onSubmit={submitSale}>
             <label className="field-label">Nomor penjualan<input className="input" value={saleNo} onChange={(event) => setSaleNo(event.target.value)} placeholder="JL-20261227-001" required /></label>
             <label className="field-label">Sales

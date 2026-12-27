@@ -164,7 +164,7 @@ export default async function AdminPage() {
               <div className="recent-sales-list">
                 {recentSales.map((sale) => (
                   <div className="recent-sale-row" key={sale.id}>
-                    <div><strong>{sale.sale_no}</strong><span>{sale.sale_date} · {sale.salesperson_name}</span></div>
+                    <div><strong>{sale.sale_no}</strong><span>{sale.sale_date} · {sale.salesperson_name}{sale.driver_name ? " · Driver: " + sale.driver_name : ""}</span></div>
                     <strong>{rupiah(Number(sale.omzet))}</strong>
                   </div>
                 ))}
