@@ -420,36 +420,40 @@ Saldo dihitung dari \`SUM(quantity_delta_base)\` per produk, lokasi, dan kondisi
 ### J. HPP rata-rata tertimbang bergerak — schema private
 
 #### \`private.inventory_cost_balances\`
-Satu baris saldo biaya per produk, dikunci saat fungsi posting memproses produk tersebut.
+Satu baris saldo biaya per produk, dikunci saat fungsi posting memproses produk tersebut. HPP rata-rata hanya memakai stok kondisi good/layak jual. Stok damaged/reject/expired tetap dicatat sebagai persediaan non-layak jual pada kelompok nilai terpisah dan tidak masuk penyebut HPP penjualan.
 
 - \`product_id\` uuid PK/FK → \`public.products.id\`
-- \`on_hand_base_quantity\` numeric(20,6) NOT NULL DEFAULT 0
-- \`inventory_value\` numeric(20,2) NOT NULL DEFAULT 0
+- \`sellable_quantity_base\` numeric(20,6) NOT NULL DEFAULT 0
+- \`sellable_inventory_value\` numeric(20,2) NOT NULL DEFAULT 0
 - \`average_unit_cost\` numeric(20,6) NOT NULL DEFAULT 0
+- \`non_sellable_quantity_base\` numeric(20,6) NOT NULL DEFAULT 0
+- \`non_sellable_inventory_value\` numeric(20,2) NOT NULL DEFAULT 0
 - \`version\` bigint NOT NULL DEFAULT 0
 - \`updated_at\` timestamptz NOT NULL
 
-Rumus penerimaan:
-- \`new_qty = old_qty + receipt_base_qty\`
-- \`new_value = old_value + (receipt_base_qty × purchase_base_unit_cost)\`
-- \`new_average = new_value / new_qty\` jika new_qty > 0
+Rumus penerimaan kondisi good:
+- \`new_sellable_qty = old_sellable_qty + receipt_good_base_qty\`
+- \`new_sellable_value = old_sellable_value + (receipt_good_base_qty × purchase_base_unit_cost)\`
+- \`new_average = new_sellable_value / new_sellable_qty\` jika new_sellable_qty > 0
 
-Rumus penjualan:
+Penerimaan kondisi damaged/reject/expired menambah kuantitas dan nilai kelompok non-sellable sesuai harga beli, tetapi tidak mengubah average_unit_cost.
+
+Rumus penjualan (hanya dari kondisi good):
 - \`cogs = sale_base_qty × current_average_unit_cost\`
-- \`new_qty = old_qty - sale_base_qty\`
-- \`new_value = old_value - cogs\`
-- \`average_unit_cost\` tetap sama setelah penjualan, kecuali stok menjadi nol (saldo nilai dan rata-rata dinormalisasi menjadi nol).
+- \`new_sellable_qty = old_sellable_qty - sale_base_qty\`
+- \`new_sellable_value = old_sellable_value - cogs\`
+- \`average_unit_cost\` tetap sama setelah penjualan, kecuali stok layak jual menjadi nol (saldo nilai dan rata-rata dinormalisasi menjadi nol).
 
-Transfer antar lokasi dan retur antar lokasi tidak mengubah saldo biaya global. Perubahan kondisi good→damaged/reject juga tidak mengubah total biaya global kecuali Admin melakukan write-off. Jika stok reject dihapuskan, fungsi write-off mengurangi kuantitas dan nilai persediaan dengan biaya rata-rata saat write-off.
+Transfer antar lokasi dan retur antar lokasi tidak mengubah saldo biaya global. Perubahan kondisi good→damaged/reject memindahkan kuantitas dan nilai tercatat dari kelompok sellable ke non-sellable pada biaya rata-rata saat reklasifikasi; kondisi damaged/reject→good memindahkan nilai tercatat sebaliknya dan menghitung ulang rata-rata sellable. Write-off mengurangi kuantitas dan nilai kelompok yang dihapuskan dengan nilai tercatatnya. Perubahan kondisi dan write-off wajib memiliki movement kuantitas, cost movement, alasan, dan audit yang saling tertaut.
 
-Saldo biaya global harus direkonsiliasi dengan total kuantitas milik usaha di semua lokasi/kondisi yang masih menjadi persediaan. Barang dalam lokasi transit tetap bagian dari stok milik usaha.
+Saldo biaya harus direkonsiliasi dengan kuantitas dan nilai persediaan di semua lokasi, termasuk transit, dipisahkan menurut kondisi sellable/non-sellable.
 
 #### \`private.inventory_cost_movements\`
 Ledger biaya immutable untuk audit HPP dan nilai persediaan.
 
 - \`id\` uuid PK
 - \`product_id\` uuid FK → \`public.products.id\`
-- \`movement_type\` text/enum: \`receipt\`, \`sale_cogs\`, \`writeoff\`, \`opening_balance\`, \`reversal\`, \`adjustment\`
+- \`cost_pool\` text/enum: \`sellable\`, \`non_sellable\`\n- \`movement_type\` text/enum: \`receipt\`, \`sale_cogs\`, \`condition_reclassification\`, \`writeoff\`, \`opening_balance\`, \`reversal\`, \`adjustment\`
 - \`reference_type\` text NOT NULL
 - \`reference_id\` uuid NOT NULL
 - \`reference_line_id\` uuid NULL
@@ -495,7 +499,7 @@ Dipakai untuk stok opname dan selisih fisik. Adjustment harus memerlukan alasan 
 5. Setiap penerimaan posted menambah stok gudang dan memperbarui moving average berdasarkan harga beli tanpa ongkir.
 6. Transfer hanya memindahkan kuantitas antar lokasi. Transfer tidak membuat omzet atau COGS dan tidak mengubah HPP rata-rata.
 7. Retur memindahkan stok dari lokasi vehicle/sales ke gudang. Retur tidak membuat omzet.
-8. Barang kondisi damaged/reject/expired tidak dapat dijual.
+8. Barang kondisi damaged/reject/expired tidak dapat dijual dan tidak masuk perhitungan moving average sellable.
 9. Penjualan harus memilih sumber stok untuk setiap baris. Sumber hanya lokasi vehicle atau salesperson dan saldo harus mencukupi.
 10. Penjualan menyimpan harga jual, faktor konversi, HPP rata-rata, gross, diskon nominal, net, dan COGS sebagai snapshot.
 11. Diskon nominal per item tidak boleh negatif dan tidak boleh melebihi nilai gross item.
