@@ -3,38 +3,47 @@
 Tanggal pembaruan: 2026-12-27
 
 ## Status ringkas
-Fondasi database, autentikasi, read policies, dan RPC penerimaan/transfer tahap pertama sudah ditulis. Aplikasi belum siap operasional; penjualan, retur, UI transaksi, dan trial end-to-end masih harus diselesaikan.
+Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase lokal. RPC penerimaan barang, penetapan harga Admin, dan transfer stok sudah tersedia. Aplikasi web masih berupa kerangka autentikasi/dashboard; transaksi penjualan, retur, master data, laporan, dan integrasi UI belum selesai. Aplikasi belum siap dipakai operasional.
 
 | Area | Status | Catatan |
 |---|---|---|
 | Repository / branch | Tersinkron | redesign/warehouse-omzet-v2 |
-| Supabase lokal | Berjalan | PostgreSQL 17; migration 001–002 diterapkan lokal |
-| Migration 001–002 | Diterapkan lokal | Fondasi schema, grants, dan RLS |
-| Migration 003 | Ditulis, belum diuji lokal | RPC penerimaan barang, penetapan harga Admin, transfer, dispatch, dan receive |
-| Penerimaan barang | Menunggu uji lokal | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
-| Penetapan harga dan HPP | Menunggu uji lokal | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
-| Transfer stok | Menunggu uji lokal | Draft, dispatch ke lokasi transit, dan penerimaan di tujuan |
+| Supabase lokal | Berjalan | PostgreSQL 17 |
+| Migration 001–004 | Diterapkan lokal | Fondasi schema, RLS/grants, transaksi penerimaan/transfer, validasi payload |
+| RLS dan grants | Lulus pemeriksaan metadata lokal | 25 tabel RLS aktif; authenticated hanya SELECT tabel operasional; tabel private finansial tertutup |
+| RPC input validation | Lulus uji negatif lokal | NULL dan array kosong ditolak; authenticated dapat execute, anon tidak |
+| Penerimaan barang | RPC tersedia; uji alur sukses belum dicatat | Gudang hanya mengirim produk/unit/jumlah/kondisi; tidak menerima harga |
+| Penetapan harga dan HPP | RPC tersedia; uji alur sukses belum dicatat | Admin menetapkan harga beli/jual; saldo biaya rata-rata tertimbang diperbarui |
+| Transfer stok | RPC tersedia; uji alur sukses belum dicatat | Draft, dispatch ke transit, dan receive di tujuan |
 | RPC penjualan | Belum | Atribusi salesperson, snapshot harga, pengurangan stok, COGS |
-| RPC retur | Belum | Pemisahan barang baik/rusak dan perlakuan HPP |
+| RPC retur | Belum | Barang baik masuk stok jual; rusak/reject/expired non-sellable |
 | Opening stock / adjustment / reversal | Belum | Wajib audit; transaksi posted tidak dihapus |
+| Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
 | UI Admin / Gudang | Kerangka awal | Belum terhubung ke RPC; harus mobile-first |
 | Dashboard, laporan, ekspor | Belum | Tidak boleh memakai angka contoh |
-| Lint / typecheck / build | Lolos pada checkout lokal sebelumnya | Ulangi setelah sinkronisasi |
-| Uji migration dan RPC lokal | Menunggu | Jangan jalankan ke Supabase remote |
+| GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build |
 | Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
-## Keamanan
+## Keamanan dan aturan operasional
 - Role berasal dari public.profiles, bukan user_metadata.
 - Harga beli/jual, HPP, omzet, dan laba hanya untuk Admin.
 - User Gudang hanya mengirim/melihat kuantitas, kondisi, dan lokasi.
 - Browser tidak mendapat direct table write; perubahan melalui RPC SECURITY DEFINER.
 - Tanggal edit Gudang menggunakan kalender Asia/Jakarta.
 - Koreksi posted dilakukan melalui reversal/audit, bukan penghapusan.
+- Transfer ke kendaraan bukan penjualan dan tidak menghasilkan omzet.
+- Payroll tetap dikelola manual di Excel, di luar aplikasi.
 - Supabase remote tidak boleh dimigrasikan sebelum seluruh uji lokal lulus dan pengguna menyetujui.
 
-## RPC Migration 003
-- rpc_create_goods_receipt: membuat penerimaan pending_pricing tanpa menerima harga.
-- rpc_price_and_post_goods_receipt: Admin menetapkan harga beli/jual dan mem-post penerimaan.
-- rpc_create_stock_transfer: membuat draft dan lokasi transit.
-- rpc_dispatch_stock_transfer: memindahkan stok sumber ke transit.
-- rpc_receive_stock_transfer: memindahkan stok transit ke lokasi tujuan.
+## Migration dan RPC yang sudah tersedia
+- 001: schema inti dan ledger stok/biaya.
+- 002: grants, RLS, dan helper akses.
+- 003: penerimaan barang, penetapan harga Admin, dan transfer.
+- 004: validasi payload JSON untuk penerimaan, penetapan harga, dan transfer.
+
+## Uji lokal yang sudah dilaporkan
+- Migration 001–004 tercatat applied pada database lokal.
+- Semua uji negatif payload NULL/array kosong untuk receipt dan transfer serta NULL untuk pricing lulus.
+- Fungsi RPC receipt, transfer, pricing terdeteksi SECURITY DEFINER.
+- authenticated dapat menjalankan tiga RPC publik; anon tidak dapat menjalankan.
+- Belum ada bukti uji transaksi sukses end-to-end atau uji stok/HPP sesudah posting.
