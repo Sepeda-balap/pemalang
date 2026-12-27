@@ -6,6 +6,29 @@ import { AdminReceiptPricing } from "@/components/admin-receipt-pricing";
 
 export const dynamic = "force-dynamic";
 
+type SaleRow = { id: string; sale_no: string; sale_date: string; salesperson_id: string };
+type SaleItemRow = { sale_id: string; net_amount: number | string; cogs_amount: number | string };
+type FinanceResult<T> = { data: T[] | null; error: { message: string } | null };
+type FinanceQuery<T> = PromiseLike<FinanceResult<T>> & {
+  select(columns: string): FinanceQuery<T>;
+  eq(column: string, value: string): FinanceQuery<T>;
+  gte(column: string, value: string): FinanceQuery<T>;
+  lte(column: string, value: string): FinanceQuery<T>;
+  in(column: string, values: string[]): FinanceQuery<T>;
+  order(column: string, options: { ascending: boolean }): FinanceQuery<T>;
+};
+type PrivateSchemaClient = { from<T>(table: string): FinanceQuery<T> };
+
+function jakartaDate() {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function rupiah(value: number) {
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+}
+
 const modules = [
   { title: "Master Barang", description: "Produk, kategori, satuan, dan harga.", icon: Boxes },
   { title: "Barang Masuk", description: "Penerimaan, pemeriksaan, dan penetapan harga beli.", icon: PackagePlus },
@@ -18,6 +41,47 @@ const modules = [
 export default async function AdminPage() {
   const profile = await requireRole("admin");
   const db = createAdminSupabaseClient();
+  const today = jakartaDate();
+  const monthStart = today.slice(0, 8) + "01";
+  const privateDb = db.schema("private" as never) as unknown as PrivateSchemaClient;
+  const { data: sales, error: salesError } = await privateDb
+    .from<SaleRow>("sales")
+    .select("id,sale_no,sale_date,salesperson_id")
+    .eq("status", "posted")
+    .gte("sale_date", monthStart)
+    .lte("sale_date", today)
+    .order("sale_date", { ascending: false });
+  if (salesError) throw new Error("Gagal memuat ringkasan penjualan: " + salesError.message);
+
+  const saleRows = sales ?? [];
+  const saleIds = saleRows.map((sale) => sale.id);
+  let saleItemRows: SaleItemRow[] = [];
+  if (saleIds.length > 0) {
+    const { data, error } = await privateDb
+      .from<SaleItemRow>("sale_items")
+      .select("sale_id,net_amount,cogs_amount")
+      .in("sale_id", saleIds);
+    if (error) throw new Error("Gagal memuat nilai penjualan: " + error.message);
+    saleItemRows = data ?? [];
+  }
+  const { data: salespersonRows } = await db.from("salespeople").select("id,full_name");
+  const salespersonById = new Map((salespersonRows ?? []).map((person) => [person.id, person.full_name]));
+  const totalsBySale = new Map<string, { omzet: number; cogs: number }>();
+  for (const item of saleItemRows) {
+    const current = totalsBySale.get(item.sale_id) ?? { omzet: 0, cogs: 0 };
+    current.omzet += Number(item.net_amount);
+    current.cogs += Number(item.cogs_amount);
+    totalsBySale.set(item.sale_id, current);
+  }
+  const omzetMonth = saleItemRows.reduce((total, item) => total + Number(item.net_amount), 0);
+  const cogsMonth = saleItemRows.reduce((total, item) => total + Number(item.cogs_amount), 0);
+  const grossProfitMonth = omzetMonth - cogsMonth;
+  const recentSales = saleRows.slice(0, 5).map((sale) => ({
+    ...sale,
+    salesperson_name: salespersonById.get(sale.salesperson_id) ?? "Sales",
+    omzet: totalsBySale.get(sale.id)?.omzet ?? 0,
+  }));
+
   const { data: receipts } = await db
     .from("goods_receipts")
     .select("id,receipt_no,receipt_date")
@@ -78,6 +142,27 @@ export default async function AdminPage() {
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
+        <section className="admin-financial-section">
+          <div className="section-heading">
+            <div><h2 className="brand section-title">Omzet bulan berjalan</h2><p className="stock-caption">{monthStart} sampai {today} · berdasarkan transaksi yang sudah diposting</p></div>
+          </div>
+          <div className="financial-grid">
+            <article className="surface financial-card"><span>Omzet bersih</span><strong>{rupiah(omzetMonth)}</strong></article>
+            <article className="surface financial-card"><span>HPP barang terjual</span><strong>{rupiah(cogsMonth)}</strong></article>
+            <article className="surface financial-card"><span>Laba kotor</span><strong>{rupiah(grossProfitMonth)}</strong></article>
+          </div>
+          <section className="surface recent-sales-card">
+            <div className="section-heading"><h3 className="brand section-title">Penjualan terbaru</h3><span className="section-meta">{saleRows.length} transaksi bulan ini</span></div>
+            {recentSales.length === 0 ? <p className="empty-state">Belum ada penjualan yang diposting bulan ini.</p> : (
+              <div className="recent-sales-list">
+                {recentSales.map((sale) => <div className="recent-sale-row" key={sale.id}>
+                  <div><strong>{sale.sale_no}</strong><span>{sale.sale_date} · {sale.salesperson_name}</span></div>
+                  <strong>{rupiah(sale.omzet)}</strong>
+                </div>)}
+              </div>
+            )}
+          </section>
+        </section>
         <div className="section-heading admin-module-heading">
           <h2 className="brand section-title">Modul aplikasi</h2>
           <span className="section-meta">Fitur aktif bertahap</span>
