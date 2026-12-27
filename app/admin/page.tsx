@@ -17,31 +17,44 @@ const modules = [
 
 export default async function AdminPage() {
   const profile = await requireRole("admin");
-  const db = createAdminSupabaseClient() as any;
+  const db = createAdminSupabaseClient();
   const { data: receipts } = await db
     .from("goods_receipts")
     .select("id,receipt_no,receipt_date")
     .eq("status", "pending_pricing")
     .order("created_at", { ascending: true });
 
-  const receiptIds = (receipts ?? []).map((receipt: any) => receipt.id);
-  const [itemsResult, productsResult, unitsResult] = receiptIds.length ? await Promise.all([
-    db.from("goods_receipt_items").select("id,receipt_id,product_id,unit_id,quantity,condition").in("receipt_id", receiptIds),
-    db.from("products").select("id,sku,name"),
-    db.from("units").select("id,code,name"),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const receiptRows = receipts ?? [];
+  const receiptIds = receiptRows.map((receipt) => receipt.id);
+  type ReceiptItemRow = { id: string; receipt_id: string; product_id: string; unit_id: string; quantity: number; condition: string };
+  let receiptItems: ReceiptItemRow[] = [];
+  let productRows: { id: string; sku: string; name: string }[] = [];
+  let unitRows: { id: string; code: string; name: string }[] = [];
 
-  const pendingReceipts = (receipts ?? []).map((receipt: any) => ({
+  if (receiptIds.length > 0) {
+    const [itemsResult, productsResult, unitsResult] = await Promise.all([
+      db.from("goods_receipt_items").select("id,receipt_id,product_id,unit_id,quantity,condition").in("receipt_id", receiptIds),
+      db.from("products").select("id,sku,name"),
+      db.from("units").select("id,code,name"),
+    ]);
+    receiptItems = itemsResult.data ?? [];
+    productRows = productsResult.data ?? [];
+    unitRows = unitsResult.data ?? [];
+  }
+
+  const productById = new Map(productRows.map((product) => [product.id, product]));
+  const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
+  const pendingReceipts = receiptRows.map((receipt) => ({
     ...receipt,
-    items: (itemsResult.data ?? [])
-      .filter((item: any) => item.receipt_id === receipt.id)
-      .map((item: any) => ({
+    items: receiptItems
+      .filter((item) => item.receipt_id === receipt.id)
+      .map((item) => ({
         id: item.id,
         quantity: item.quantity,
         condition: item.condition,
-        product_name: (productsResult.data ?? []).find((product: any) => product.id === item.product_id)?.name ?? "Barang",
-        sku: (productsResult.data ?? []).find((product: any) => product.id === item.product_id)?.sku ?? "-",
-        unit: (unitsResult.data ?? []).find((unit: any) => unit.id === item.unit_id)?.code ?? "-",
+        product_name: productById.get(item.product_id)?.name ?? "Barang",
+        sku: productById.get(item.product_id)?.sku ?? "-",
+        unit: unitById.get(item.unit_id)?.code ?? "-",
       })),
   }));
 
