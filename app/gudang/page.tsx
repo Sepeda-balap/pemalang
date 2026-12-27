@@ -12,6 +12,10 @@ function jakartaDate() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+function quantity(value: number) {
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(value);
+}
+
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
   const db = createAdminSupabaseClient();
@@ -36,6 +40,26 @@ export default async function WarehousePage() {
     destination_name: destinationById.get(transfer.destination_location_id) ?? "Lokasi tujuan",
   }));
 
+  let stockRows: { product_id: string; good: number; nonSellable: number }[] = [];
+  if (centralResult.data) {
+    const { data: movements } = await db
+      .from("inventory_movements")
+      .select("product_id,quantity_delta_base,stock_condition")
+      .eq("stock_location_id", centralResult.data.id);
+    const stockByProduct = new Map<string, { good: number; nonSellable: number }>();
+    for (const movement of movements ?? []) {
+      const current = stockByProduct.get(movement.product_id) ?? { good: 0, nonSellable: 0 };
+      if (movement.stock_condition === "good") current.good += Number(movement.quantity_delta_base);
+      else current.nonSellable += Number(movement.quantity_delta_base);
+      stockByProduct.set(movement.product_id, current);
+    }
+    stockRows = products.map((product) => ({
+      product_id: product.id,
+      good: stockByProduct.get(product.id)?.good ?? 0,
+      nonSellable: stockByProduct.get(product.id)?.nonSellable ?? 0,
+    }));
+  }
+
   return (
     <>
       <AppHeader name={profile.display_name} roleLabel="Operasional Gudang"/>
@@ -44,7 +68,7 @@ export default async function WarehousePage() {
           <div>
             <p className="eyebrow">Area kerja gudang</p>
             <h1 className="brand page-title">Halo, {profile.display_name}</h1>
-            <p className="page-description">Catat penerimaan dan perpindahan barang melalui ponsel atau komputer.</p>
+            <p className="page-description">Pantau jumlah stok, catat penerimaan, dan pindahkan barang melalui ponsel atau komputer.</p>
           </div>
         </div>
         <section className="surface info-panel warehouse-access-panel">
@@ -57,13 +81,32 @@ export default async function WarehousePage() {
           </div>
         </section>
         {centralResult.data ? (
-          <WarehouseOperations
-            products={products}
-            destinations={destinations}
-            pendingTransfers={pendingTransfers}
-            today={jakartaDate()}
-            centralWarehouseId={centralResult.data.id}
-          />
+          <>
+            <section className="surface stock-overview">
+              <div className="section-heading">
+                <div><h2 className="brand section-title">Stok gudang pusat</h2><p className="stock-caption">Jumlah berdasarkan riwayat pergerakan barang.</p></div>
+                <span className="section-meta">{products.length} jenis barang</span>
+              </div>
+              {products.length === 0 ? <p className="empty-state">Master barang belum tersedia. Admin perlu menambahkan produk terlebih dahulu.</p> : (
+                <div className="stock-table-wrap">
+                  <table className="stock-table">
+                    <thead><tr><th>Barang</th><th>Stok baik</th><th>Rusak / reject</th></tr></thead>
+                    <tbody>{products.map((product) => {
+                      const stock = stockRows.find((row) => row.product_id === product.id);
+                      return <tr key={product.id}><td><strong>{product.name}</strong><span>{product.sku}</span></td><td>{quantity(stock?.good ?? 0)} {product.unit}</td><td>{quantity(stock?.nonSellable ?? 0)} {product.unit}</td></tr>;
+                    })}</tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            <WarehouseOperations
+              products={products}
+              destinations={destinations}
+              pendingTransfers={pendingTransfers}
+              today={jakartaDate()}
+              centralWarehouseId={centralResult.data.id}
+            />
+          </>
         ) : (
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
         )}

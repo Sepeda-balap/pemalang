@@ -21,7 +21,7 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 | Master data | Belum terhubung ke UI | Produk, kategori, satuan, pemasok, kendaraan, driver, salesperson |
 | UI Admin / Gudang | Tahap awal terhubung | Form penerimaan, penetapan harga, transfer dan penerimaan di tujuan tersedia; mobile-first; modul lain belum ada |
 | Dashboard, laporan, ekspor | Belum | Tidak boleh memakai angka contoh |
-| GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI terakhir menunggu verifikasi ulang setelah perbaikan lint |
+| GitHub Actions | Diperluas ke branch V2 | lint, typecheck, audit, dan production build; commit UI diuji ulang: audit, lint, typecheck, dan build lulus pada commit 94f0196 |
 | Deployment produksi | Belum | Memerlukan persetujuan eksplisit |
 
 ## Keamanan dan aturan operasional
@@ -50,9 +50,9 @@ Fondasi database dan pembatasan akses sudah diterapkan serta diuji pada Supabase
 
 
 ## Implementasi UI terbaru
-- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
+- Gudang: ringkasan stok gudang pusat per produk, dipisahkan stok baik dan non-sellable; hanya kuantitas yang terlihat.\n- Gudang: form penerimaan barang multi-item (produk, jumlah, kondisi) tanpa input harga.
 - Gudang: form transfer stok gudang pusat ke kendaraan atau lokasi sales; transfer dikirim melalui status transit dan dapat dikonfirmasi diterima.
 - Admin: daftar penerimaan pending pricing, input harga beli dan harga jual per item, lalu posting melalui RPC.
 - Query halaman Gudang hanya memilih master produk/satuan/lokasi dan data transfer operasional; tidak memilih tabel biaya atau harga.
 - Layout form dibuat responsif untuk layar kecil.
-- CI pertama pada commit UI menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. Hasil CI untuk commit perbaikan terbaru masih menunggu.
+- CI awal menemukan aturan lint `no-explicit-any`; tipe eksplisit telah diperbaiki. Rerun GitHub Actions pada commit kode `94f0196` lulus untuk audit, lint, typecheck, dan production build. Perubahan dokumentasi berikutnya tidak mengubah kode.

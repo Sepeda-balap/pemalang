@@ -152,3 +152,22 @@ a { color: inherit; text-decoration: none; }
   .pricing-product { grid-column:1 / -1; }
   .pricing-card-heading { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Quantity-only warehouse stock overview */
+.stock-overview { padding:20px; margin-bottom:18px; }
+.stock-caption { margin:5px 0 0; color:var(--muted); font-size:12px; }
+.stock-table-wrap { overflow-x:auto; }
+.stock-table { width:100%; border-collapse:collapse; font-size:13px; }
+.stock-table th { padding:11px 12px; color:var(--muted); text-align:right; font-size:11px; font-weight:700; border-bottom:1px solid var(--line); }
+.stock-table th:first-child { text-align:left; }
+.stock-table td { padding:13px 12px; text-align:right; border-bottom:1px solid #eef1ef; white-space:nowrap; }
+.stock-table td:first-child { text-align:left; white-space:normal; }
+.stock-table td strong,.stock-table td span { display:block; }
+.stock-table td strong { font-size:13px; }
+.stock-table td span { margin-top:3px; color:var(--muted); font-size:10px; }
+.stock-table tbody tr:last-child td { border-bottom:0; }
+@media(max-width:560px) {
+  .stock-overview { padding:15px; }
+  .stock-table th,.stock-table td { padding:11px 8px; font-size:12px; }
+}
