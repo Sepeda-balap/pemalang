@@ -50,3 +50,24 @@
 ## Catatan keamanan
 
 RPC berada di schema `public` karena dipanggil melalui Supabase RPC, menggunakan `SECURITY DEFINER`, `search_path = ''`, dan memanggil `private.require_app_actor` sebelum melakukan perubahan. Advisor Supabase menampilkan peringatan generik untuk fungsi SECURITY DEFINER yang dapat dipanggil authenticated; ini harus ditinjau bersama seluruh RPC V2, bukan dengan menghapus akses yang diperlukan aplikasi.
+
+## Editor penjualan Admin
+
+RPC `rpc_admin_update_sale` mempertahankan ID penjualan dan mengganti detail transaksi melalui ledger kompensasi:
+
+- Header yang dapat diubah: nomor, tanggal, sales, sumber stok, dan catatan.
+- Detail yang dapat diubah: barang, satuan, jumlah, diskon nominal, termasuk tambah/hapus baris.
+- Harga jual aktif dan HPP rata-rata dibaca ulang di database; nilai omzet kotor, diskon, omzet bersih, HPP, dan laba kotor dihitung ulang dari snapshot hasil posting baru.
+- Mutasi stok penjualan lama tidak dihapus. Sistem mencatat mutasi pembalik yang menunjuk mutasi asal, memulihkan saldo HPP, lalu memposting mutasi stok/HPP pengganti.
+- Sebelum perubahan, database memvalidasi stok lokasi sumber, saldo HPP, konversi satuan, sales aktif, kecocokan lokasi sales, serta penugasan driver untuk lokasi kendaraan.
+- Setiap perubahan mewajibkan alasan dan menyimpan snapshot sebelum/sesudah pada audit `sale.edited`.
+- Penjualan hanya dapat diedit sekali melalui alur ini. Jika ada aktivitas ledger HPP setelah penjualan diposting pada salah satu SKU lama maupun SKU pengganti, edit ditolak agar HPP dan laba historis transaksi berikutnya tidak berubah.
+- Akses kedua RPC editor dibatasi ke `authenticated`; fungsi memanggil pemeriksaan peran Admin di database. Akun Gudang tidak dapat mengedit penjualan.
+
+### Verifikasi implementasi
+
+- Migration remote diterapkan: `20261228044233_v2_admin_sale_edit`.
+- Perbaikan lookup harga untuk menghindari benturan nama variabel/kolom diterapkan: `20261228044331_v2_fix_sale_edit_price_lookup`.
+- ACL diverifikasi: `authenticated=true`, `anon=false`, `PUBLIC=false` untuk kedua RPC.
+- Uji kandidat penjualan Preview yang tersedia menunjukkan aktivitas HPP lanjutan pada SKU terkait. Karena guard aktif, transaksi tersebut memang tidak aman untuk diedit dan akan ditolak. Data contoh yang sudah ada tidak diubah.
+- Pengujian sukses end-to-end untuk perubahan penjualan yang tidak memiliki aktivitas HPP lanjutan, serta pemeriksaan hasil stok/omzet/HPP/laba dan audit setelah commit, masih perlu dilakukan pada transaksi uji khusus yang seluruh rangkaian ledger-nya dapat di-rollback.
