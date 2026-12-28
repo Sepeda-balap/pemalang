@@ -64,6 +64,12 @@ function money(value: number) {
   }).format(value);
 }
 
+const PAGE_SIZE = 10;
+function TablePagination({ total, page, onPage }: { total: number; page: number; onPage: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return <div className="table-pagination"><span>Menampilkan {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} dari {total} baris</span><div><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => onPage(page - 1)}>Sebelumnya</button><span>Halaman {page}/{pages}</span><button type="button" className="btn-quiet" disabled={page >= pages} onClick={() => onPage(page + 1)}>Berikutnya</button></div></div>;
+}
+
 export function AdminSalesReport({ today }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const initialStart = today.slice(0, 8) + "01";
@@ -72,6 +78,8 @@ export function AdminSalesReport({ today }: Props) {
   const [report, setReport] = useState<ReportResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [activePeriod, setActivePeriod] = useState<"week" | "month" | "year" | null>("month");
+  const [page, setPage] = useState(1);
 
   const loadReport = useCallback(async (start: string, end: string) => {
     setBusy(true);
@@ -100,8 +108,10 @@ export function AdminSalesReport({ today }: Props) {
     const start = period === "week"
       ? shiftDate(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7))
       : period === "month" ? today.slice(0, 8) + "01" : today.slice(0, 4) + "-01-01";
+    setActivePeriod(period);
     setStartDate(start);
     setEndDate(today);
+    setPage(1);
   }
 
   function exportCsv() {
@@ -130,6 +140,7 @@ export function AdminSalesReport({ today }: Props) {
   }
 
   const summary = report?.summary ?? emptySummary;
+  const visibleRows = (report?.rows ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <section className="admin-report-section">
@@ -143,13 +154,13 @@ export function AdminSalesReport({ today }: Props) {
       <div className="surface admin-report-panel">
         <div className="report-controls">
           <div className="report-period-buttons">
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("week")}>Minggu ini</button>
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("month")}>Bulan ini</button>
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("year")}>Tahun ini</button>
+            <button type="button" className={activePeriod === "week" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "week"} onClick={() => choosePeriod("week")}>Minggu ini</button>
+            <button type="button" className={activePeriod === "month" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "month"} onClick={() => choosePeriod("month")}>Bulan ini</button>
+            <button type="button" className={activePeriod === "year" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "year"} onClick={() => choosePeriod("year")}>Tahun ini</button>
           </div>
           <div className="report-date-fields">
-            <label className="field-label">Dari tanggal<input className="input" type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)}/></label>
-            <label className="field-label">Sampai tanggal<input className="input" type="date" value={endDate} min={startDate} max={today} onChange={(event) => setEndDate(event.target.value)}/></label>
+            <label className="field-label">Dari tanggal<input className="input" type="date" value={startDate} max={endDate} onChange={(event) => { setActivePeriod(null); setPage(1); setStartDate(event.target.value); }}/></label>
+            <label className="field-label">Sampai tanggal<input className="input" type="date" value={endDate} min={startDate} max={today} onChange={(event) => { setActivePeriod(null); setPage(1); setEndDate(event.target.value); }}/></label>
           </div>
           <button type="button" className="btn-primary report-export" onClick={exportCsv} disabled={!report || report.rows.length === 0 || busy}>
             <Download size={16}/> Ekspor untuk Excel
@@ -176,7 +187,7 @@ export function AdminSalesReport({ today }: Props) {
             </tr></thead>
             <tbody>
               {!busy && report?.rows.length === 0 && <tr><td colSpan={8} className="report-empty">Tidak ada penjualan pada rentang tanggal ini.</td></tr>}
-              {report?.rows.map((line, index) => (
+              {visibleRows.map((line, index) => (
                 <tr key={line.sale_id + "-" + line.sku + "-" + index}>
                   <td><strong>{line.sale_date}</strong><span>{line.sale_no}</span></td>
                   <td><strong>{line.salesperson_name}</strong><span>{line.driver_name ?? "Tanpa driver kendaraan"}</span></td>
@@ -191,6 +202,7 @@ export function AdminSalesReport({ today }: Props) {
             </tbody>
           </table>
         </div>
+        <TablePagination total={report?.rows.length ?? 0} page={page} onPage={setPage}/>
         <p className="report-footnote"><FileSpreadsheet size={14}/> Ekspor menghasilkan CSV UTF-8 dengan BOM agar nama barang dan angka terbaca baik di Microsoft Excel.</p>
       </div>
     </section>
