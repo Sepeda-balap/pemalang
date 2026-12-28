@@ -18,6 +18,17 @@ type Balance = {
   unit_code: string;
 };
 type CountLine = { product_id: string; condition: string; counted_quantity: string };
+type VarianceRow = {
+  product_id: string;
+  sku: string;
+  product_name: string;
+  unit_code: string;
+  condition: string;
+  system_quantity: number;
+  counted_quantity: number;
+  variance: number;
+};
+type StocktakeResult = { status: string; variance_line_count: number; rows: VarianceRow[] };
 
 const conditionLabels: Record<string, string> = {
   good: "Baik", damaged: "Rusak", reject: "Reject", expired: "Kedaluwarsa",
@@ -55,7 +66,7 @@ export function AdminStocktake({
   const [periodType, setPeriodType] = useState("daily");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [lines, setLines] = useState<CountLine[]>([]);
-  const [result, setResult] = useState<{ status: string; variance_line_count: number; rows: any[] } | null>(null);
+  const [result, setResult] = useState<StocktakeResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const range = periodRange(periodType, today);
@@ -116,7 +127,7 @@ export function AdminStocktake({
         p_counts: counts,
       } as never);
       if (error) throw error;
-      const payload = data as unknown as { status: string; variance_line_count: number; rows: any[] };
+      const payload = data as unknown as StocktakeResult;
       setResult(payload);
       if (payload.status === "closed") {
         setMessage("Tutup buku berhasil. Seluruh stok fisik sama dengan saldo sistem; periode kini terkunci.");
