@@ -16,9 +16,25 @@
 
 ### Belum tersedia
 - Penerimaan yang sudah diposting: memerlukan koreksi HPP dan ledger yang aman.
-- Retur: perlu pembalikan dan penerapan ulang per kondisi serta lokasi.
+- **Retur barang:** editor untuk retur yang sudah diposting; dapat mengubah nomor, lokasi asal, tanggal, barang, satuan, jumlah, kondisi, dan catatan.
+  - Perubahan membalik pergerakan stok lama dengan baris kompensasi, lalu memposting pergerakan pengganti pada identitas retur yang sama.
+  - Untuk kondisi rusak/reject/kedaluwarsa, pembalikan dan penerapan ulang cost pool HPP dibuat sebagai ledger kompensasi.
+  - Hanya retur yang sudah diposting yang dapat diedit melalui editor ini.
+  - Admin dapat mengedit tanggal lampau (tidak boleh masa depan); Gudang hanya transaksi hari ini WIB.
+  - Jika stok di Gudang Pusat sudah digunakan sehingga pembalikan akan membuat stok negatif, edit ditolak.
+  - Jika ada aktivitas ledger HPP lanjutan untuk SKU terkait setelah retur diposting, edit ditolak agar HPP/laba historis tidak berubah diam-diam.
+  - Satu retur hanya dapat diedit sekali melalui alur ini; koreksi berikutnya perlu pemeriksaan ledger Admin.
 - Penjualan: perlu koreksi omzet, diskon, HPP, stok, dan histori audit.
 - Stok awal dan penyesuaian: perlu mekanisme kompensasi serta rekonsiliasi cost pool.
+
+## Pengujian editor retur
+
+- Retur baik diubah menjadi rusak dalam transaksi `BEGIN ... ROLLBACK`: saldo kondisi, HPP, dan audit diperiksa.
+- Retur rusak diubah menjadi baik dalam transaksi rollback: saldo sellable dan non-sellable kembali ke baseline.
+- Gudang ditolak ketika mencoba mengedit retur bertanggal lampau.
+- Aktivitas HPP lanjutan untuk SKU terkait memblokir edit retur.
+- Hak EXECUTE RPC: authenticated = true; anon = false; PUBLIC = false.
+- Seluruh transaksi uji dibatalkan dengan rollback; tidak ada data uji yang dipertahankan.
 
 ## Pengujian editor penerimaan
 
