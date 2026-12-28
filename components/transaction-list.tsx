@@ -1,6 +1,7 @@
 "use client";
 
 import { TransferEditButton, type TransferEditRecord } from "@/components/transfer-edit-button";
+import { ReceiptEditButton, type ReceiptEditRecord } from "@/components/receipt-edit-button";
 
 export type TransactionRow = {
   id: string;
@@ -11,11 +12,13 @@ export type TransactionRow = {
   detail?: string | null;
 };
 
+type UnitOption = { id: string; code: string; name: string; factor: number };
 type ProductOption = {
   id: string; sku: string; name: string; base_unit_id: string;
-  unit_options: { id: string; code: string; name: string; factor: number }[];
+  unit_options: UnitOption[];
 };
 type LocationOption = { id: string; name: string; location_type: string };
+type SupplierOption = { id: string; name: string };
 
 const statusLabels: Record<string, string> = {
   draft: "Draft",
@@ -30,20 +33,25 @@ export function TransactionList({
   rows,
   emptyText = "Belum ada transaksi.",
   editableTransfers = [],
+  editableReceipts = [],
   products = [],
   locations = [],
+  suppliers = [],
   today = "",
   admin = false,
 }: {
   rows: TransactionRow[];
   emptyText?: string;
   editableTransfers?: TransferEditRecord[];
+  editableReceipts?: ReceiptEditRecord[];
   products?: ProductOption[];
   locations?: LocationOption[];
+  suppliers?: SupplierOption[];
   today?: string;
   admin?: boolean;
 }) {
   const transferById = new Map(editableTransfers.map((transfer) => [transfer.id, transfer]));
+  const receiptById = new Map(editableReceipts.map((receipt) => [receipt.id, receipt]));
   return (
     <section className="surface transaction-list-section" id="daftar-transaksi">
       <div className="section-heading">
@@ -66,6 +74,15 @@ export function TransactionList({
                     transfer={transferById.get(row.id)!}
                     products={products}
                     locations={locations}
+                    today={today}
+                    admin={admin}
+                  />
+                )}
+                {row.type === "Barang masuk" && receiptById.has(row.id) && (
+                  <ReceiptEditButton
+                    receipt={receiptById.get(row.id)!}
+                    products={products}
+                    suppliers={suppliers}
                     today={today}
                     admin={admin}
                   />
