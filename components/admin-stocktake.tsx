@@ -189,7 +189,7 @@ export function AdminStocktake({
         </div>}
         {result?.rows?.length ? <div className="stocktake-variance">
           <h3>Rincian perbandingan stok</h3>
-          <div className="table-scroll"><table className="data-table"><thead><tr><th>Barang</th><th>Kondisi</th><th>Sistem</th><th>Fisik</th><th>Selisih</th></tr></thead>
+          <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Barang</th><th>Kondisi</th><th>Sistem</th><th>Fisik</th><th>Selisih</th></tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={row.product_id + row.condition + index}>
               <td>{row.sku} · {row.product_name}</td><td>{conditionLabels[row.condition] ?? row.condition}</td>
               <td>{Number(row.system_quantity).toLocaleString("id-ID")} {row.unit_code}</td>
