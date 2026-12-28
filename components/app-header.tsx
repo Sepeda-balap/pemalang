@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { name: string; roleLabel: string; showAdminMenu?: boolean };
@@ -29,7 +29,7 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
     <header className="app-header">
       <div className="page-wrap app-header-inner">
         <div className="header-actions">
-          <button type="button" aria-label="Buka menu" onClick={() => setMenuOpen(!menuOpen)} className="menu-toggle">
+          <button type="button" aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="menu-toggle">
             {menuOpen ? <X size={20}/> : <Menu size={20}/>}
           </button>
           <div>
@@ -37,31 +37,23 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
             <div className="header-role">{roleLabel}</div>
           </div>
         </div>
-        <nav className="app-primary-nav" aria-label="Navigasi utama">
+        <nav className={`app-primary-nav${menuOpen ? " is-open" : ""}`} aria-label="Navigasi utama">
           <a href="#daftar-transaksi" onClick={() => setMenuOpen(false)}>Riwayat</a>
-          <a href="#input-transaksi" onClick={() => openWorkspace("input-transaksi")}>Input Transaksi</a>
-          {showAdminMenu && <a href="#master-data" onClick={() => openWorkspace("master-data")}>Master Data</a>}
-          {showAdminMenu && <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>}
+          <a href="#input-transaksi" onClick={(event) => { event.preventDefault(); openWorkspace("input-transaksi"); }}>Input Transaksi</a>
+          {showAdminMenu && <>
+            <a href="#master-data" onClick={(event) => { event.preventDefault(); openWorkspace("master-data"); }}>Master Data</a>
+            <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>
+            <a href="#tutup-buku" onClick={(event) => { event.preventDefault(); openWorkspace("tutup-buku"); }}>Tutup Buku</a>
+            <a href="#jejak-aktivitas" onClick={(event) => { event.preventDefault(); openWorkspace("jejak-aktivitas"); }}>Jejak Aktivitas</a>
+          </>}
         </nav>
         <div className="header-actions">
-          {showAdminMenu && <details className="header-master-menu">
-            <summary>Master Data <ChevronDown size={14}/></summary>
-            <div className="header-master-dropdown">
-              <a href="#master-data" onClick={() => openWorkspace("master-data")}>Buka Master Data</a>
-            </div>
-          </details>}
           <div className="header-user">{name}<small>Akun aktif</small></div>
           <button type="button" onClick={signOut} disabled={busy} className="btn-quiet">
             <LogOut size={16}/><span>{busy ? "Keluar..." : "Keluar"}</span>
           </button>
         </div>
       </div>
-      {menuOpen && <nav className="mobile-menu" aria-label="Navigasi mobile">
-        <a href="#daftar-transaksi" onClick={() => setMenuOpen(false)}>Riwayat Transaksi</a>
-        <a href="#input-transaksi" onClick={() => openWorkspace("input-transaksi")}>Input Transaksi</a>
-        {showAdminMenu && <a href="#master-data" onClick={() => openWorkspace("master-data")}>Master Data</a>}
-        {showAdminMenu && <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>}
-      </nav>}
     </header>
   );
 }
