@@ -44,8 +44,9 @@ export function WarehouseSalesReturns({
         const quantity = Number(line.quantity);
         if (!product) throw new Error("Pilih barang pada setiap baris retur.");
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Jumlah retur harus lebih dari nol.");
-        if (seen.has(product.id)) throw new Error("Barang yang sama muncul lebih dari sekali. Gabungkan jumlahnya.");
-        seen.add(product.id);
+        const lineKey = product.id + ":" + line.condition;
+        if (seen.has(lineKey)) throw new Error("Barang dengan kondisi yang sama muncul lebih dari sekali. Gabungkan jumlahnya.");
+        seen.add(lineKey);
         return { product_id: product.id, unit_id: product.base_unit_id, quantity, condition: line.condition };
       });
       const { error } = await supabase.rpc("rpc_create_stock_return" as never, {
