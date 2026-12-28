@@ -286,3 +286,45 @@ a { color: inherit; text-decoration: none; }
 /* Admin stock report */
 .stock-delta-negative { color:#b42318; font-weight:700; }
 .stock-delta-positive { color:#137547; font-weight:700; }
+
+/* Integrated V2 admin modules */
+.operation-message.warning {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  border:1px solid #f0d7a1;
+  background:#fff9ec;
+  color:#805b17;
+}
+.account-management-row {
+  display:grid;
+  gap:13px;
+  min-width:0;
+  padding:15px;
+}
+.account-management-row .section-heading { margin:0; }
+.account-management-row form { display:grid; gap:10px; }
+.account-management-row .field-label { margin:0; }
+.admin-sales-entry { margin:24px 0; }
+.admin-sales-entry .sale-line {
+  grid-template-columns:minmax(0,1.2fr) minmax(100px,.45fr) minmax(135px,.6fr) auto;
+}
+.admin-sales-entry .sale-line .field-label { margin:0; }
+.master-list { display:grid; gap:8px; margin-top:14px; }
+.master-list-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border-top:1px solid var(--line);
+  padding:10px 0;
+}
+.master-list-row span strong,.master-list-row span small { display:block; }
+.master-list-row span strong { font-size:12px; }
+.master-list-row span small { margin-top:4px; color:var(--muted); font-size:11px; }
+.admin-audit-log .report-table td code { font-size:10px; overflow-wrap:anywhere; }
+@media(max-width:760px) {
+  .admin-sales-entry .sale-line { grid-template-columns:1fr 1fr; }
+  .admin-sales-entry .sale-line .field-label:first-child,
+  .admin-sales-entry .sale-line .btn-remove { grid-column:1 / -1; }
+}
