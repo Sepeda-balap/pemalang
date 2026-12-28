@@ -13,8 +13,8 @@ const statusLabels: Record<string, string> = {
   draft: "Draft",
   pending_pricing: "Menunggu harga Admin",
   posted: "Selesai",
-  dispatched: "Dalam perjalanan",
-  received: "Diterima",
+  dispatched: "Terkirim",
+  received: "Stok berpindah",
   cancelled: "Dibatalkan",
 };
 
