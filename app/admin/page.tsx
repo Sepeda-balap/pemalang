@@ -104,7 +104,7 @@ export default async function AdminPage() {
   const [receiptHistoryResult, transferHistoryResult, returnHistoryResult, openingHistoryResult] = await Promise.all([
     db.from("goods_receipts").select("id,receipt_no,receipt_date,status,supplier_id,notes").order("receipt_date", { ascending: false }).limit(30),
     db.from("stock_transfers").select("id,transfer_no,transfer_type,source_location_id,destination_location_id,transfer_date,notes,status,stock_transfer_items(id,product_id,unit_id,quantity)").order("transfer_date", { ascending: false }).limit(30),
-    db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
+    db.from("stock_returns").select("id,return_no,return_date,status,source_location_id,destination_location_id,notes,stock_return_items(id,product_id,unit_id,quantity,condition,notes)").order("return_date", { ascending: false }).limit(30),
     db.from("stock_opening_batches" as never).select("id,opening_no,opening_date,status").order("opening_date", { ascending: false }).limit(30) as unknown as Promise<{ data: { id: string; opening_no: string; opening_date: string; status: string }[] | null; error: unknown }>,
   ]);
   const editableTransfers = (transferHistoryResult.data ?? []).map((row) => ({
@@ -118,6 +118,19 @@ export default async function AdminPage() {
     status: row.status,
     items: (row.stock_transfer_items ?? []).map((item) => ({
       id: item.id, product_id: item.product_id, unit_id: item.unit_id, quantity: Number(item.quantity),
+    })),
+  }));
+  const editableReturns = (returnHistoryResult.data ?? []).map((row) => ({
+    id: row.id,
+    return_no: row.return_no,
+    source_location_id: row.source_location_id,
+    destination_location_id: row.destination_location_id,
+    return_date: row.return_date,
+    notes: row.notes,
+    status: row.status,
+    items: (row.stock_return_items ?? []).map((item) => ({
+      id: item.id, product_id: item.product_id, unit_id: item.unit_id,
+      quantity: Number(item.quantity), condition: item.condition, notes: item.notes,
     })),
   }));
   const transactionRows = [
@@ -227,7 +240,7 @@ export default async function AdminPage() {
             <p className="page-description">Ringkasan stok, transaksi, dan omzet operasional.</p>
           </div>
         </div>
-        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} editableReceipts={pendingReceipts} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} suppliers={masterData.suppliers} today={today} admin/>
+        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} editableReceipts={pendingReceipts} editableReturns={editableReturns} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} suppliers={masterData.suppliers} today={today} admin/>
         <section className="surface info-panel">
           <div>
             <h2 className="info-title">Alur penerimaan barang</h2>
