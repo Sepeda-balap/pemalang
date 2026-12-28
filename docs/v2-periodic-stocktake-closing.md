@@ -46,6 +46,27 @@ Pengujian database dalam transaksi yang di-rollback:
 - Insert pergerakan stok bertanggal dalam periode tertutup ditolak trigger.
 - Seluruh data uji pada pengujian ini di-rollback.
 
+## Penguatan validasi stocktake
+
+Validasi kelengkapan dilakukan kembali di PostgreSQL RPC, bukan hanya di antarmuka:
+
+- Setiap produk aktif wajib memiliki satu baris hitungan kondisi Baik, termasuk bila stok sistemnya nol.
+- Setiap saldo sistem yang tidak nol wajib memiliki baris hitungan untuk kombinasi barang dan kondisi yang tepat di lokasi tersebut.
+- Produk nonaktif boleh dihitung hanya jika masih memiliki saldo di lokasi yang sedang diperiksa; produk nonaktif tanpa saldo di lokasi tersebut ditolak.
+- Baris tambahan untuk stok fisik yang tidak tercatat di ledger tetap diperbolehkan untuk produk aktif dan akan menghasilkan selisih yang harus diselesaikan melalui Koreksi Stok.
+- Kondisi kosong/null ditolak secara eksplisit.
+- UI menampilkan seluruh produk aktif serta produk nonaktif yang masih memiliki saldo di lokasi terpilih; produk nonaktif tanpa saldo tidak menjadi baris wajib.
+
+Pengujian regresi database dijalankan dalam satu transaksi yang di-rollback:
+
+- Produk aktif yang tidak disertakan ditolak.
+- Saldo kondisi non-Baik yang tidak disertakan ditolak.
+- Produk fisik tambahan tanpa saldo sistem diterima sebagai selisih (`needs_adjustment`).
+- Hitungan lengkap dan seimbang berhasil menutup periode.
+- Produk nonaktif dengan saldo di lokasi tetap dapat dihitung dan ditutup.
+- Produk nonaktif tanpa saldo di lokasi ditolak.
+
+Seluruh perubahan data pada pengujian regresi di-rollback; data operasional dan data uji yang sudah ada tidak dibersihkan.
 ## Batasan yang perlu diuji pada Preview
 
 - Uji alur Admin dari input hitungan, koreksi stok, hitung ulang, sampai tutup buku.
