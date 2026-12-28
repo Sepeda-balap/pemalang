@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { WarehouseOperations } from "@/components/warehouse-operations";
 import { WarehouseSalesReturns } from "@/components/warehouse-sales-returns";
+import { TransactionList } from "@/components/transaction-list";
 
 export const dynamic = "force-dynamic";
 
@@ -20,21 +21,36 @@ function quantity(value: number) {
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
   const db = createAdminSupabaseClient();
-  const [productsResult, unitsResult, locationsResult, centralResult, transfersResult] = await Promise.all([
-    db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
+  const [productsResult, unitsResult, categoriesResult, conversionsResult, locationsResult, centralResult, transfersResult, receiptsHistoryResult, returnsHistoryResult] = await Promise.all([
+    db.from("products").select("id,sku,name,category_id,base_unit_id").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
+    db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
+    db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
-    db.from("stock_transfers").select("id,transfer_no,transfer_date,destination_location_id").eq("status", "dispatched").order("created_at", { ascending: false }),
+    db.from("stock_transfers").select("id,transfer_no,transfer_date,status,destination_location_id").order("created_at", { ascending: false }).limit(30),
+    db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
+    db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
   ]);
-  const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit.code]));
-  const products = (productsResult.data ?? []).map((product) => ({
-    ...product,
-    unit: unitById.get(product.base_unit_id) ?? "unit",
-  }));
+  const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit]));
+  const categoryById = new Map((categoriesResult.data ?? []).map((category) => [category.id, category.name]));
+  const products = (productsResult.data ?? []).map((product) => {
+    const baseUnit = unitById.get(product.base_unit_id);
+    const unitOptions = [
+      ...(baseUnit ? [{ id: baseUnit.id, code: baseUnit.code, name: baseUnit.name, factor: 1 }] : []),
+      ...(conversionsResult.data ?? [])
+        .filter((conversion) => conversion.product_id === product.id)
+        .map((conversion) => {
+          const unit = unitById.get(conversion.unit_id);
+          return unit ? { id: unit.id, code: unit.code, name: unit.name, factor: Number(conversion.factor_to_base) } : null;
+        })
+        .filter((unit): unit is { id: string; code: string; name: string; factor: number } => unit !== null),
+    ];
+    return { ...product, unit: baseUnit?.code ?? "unit", category_name: categoryById.get(product.category_id) ?? "Tanpa kategori", unit_options: unitOptions };
+  });
   const destinations = locationsResult.data ?? [];
   const destinationById = new Map(destinations.map((location) => [location.id, location.name]));
-  const pendingTransfers = (transfersResult.data ?? []).map((transfer) => ({
+  const pendingTransfers = (transfersResult.data ?? []).filter((transfer) => transfer.status === "dispatched").map((transfer) => ({
     id: transfer.id,
     transfer_no: transfer.transfer_no,
     transfer_date: transfer.transfer_date,
@@ -57,6 +73,12 @@ export default async function WarehousePage() {
     else current.nonSellable += Number(movement.quantity_delta_base);
     stockByLocationProduct.set(key, current);
   }
+  const transactionRows = [
+    ...(receiptsHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
+    ...(transfersResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: destinationById.get(row.destination_location_id) ?? "Perpindahan lokasi" })),
+    ...(returnsHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Retur", number: row.return_no, date: row.return_date, status: row.status, detail: "Pengembalian barang" })),
+  ].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 50);
+
   const stockRows = allStockLocations.flatMap((location) => products.map((product) => ({
     location_id: location.id,
     location_name: location.name,
@@ -72,10 +94,11 @@ export default async function WarehousePage() {
         <div className="page-heading">
           <div>
             <p className="eyebrow">Area kerja gudang</p>
-            <h1 className="brand page-title">Halo, {profile.display_name}</h1>
-            <p className="page-description">Pantau jumlah stok, catat penerimaan, dan pindahkan barang melalui ponsel atau komputer.</p>
+            <h1 className="brand page-title">Transaksi Gudang</h1>
+            <p className="page-description">Catat barang masuk, perpindahan stok, dan retur harian.</p>
           </div>
         </div>
+        <TransactionList rows={transactionRows}/>
         <section className="surface info-panel warehouse-access-panel">
           <div className="warehouse-access-copy">
             <div className="module-icon"><ShieldCheck size={21}/></div>
@@ -123,6 +146,10 @@ export default async function WarehousePage() {
         ) : (
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
         )}
+        <nav className="transaction-action-bar" aria-label="Tambah transaksi">
+          <a href="#barang-masuk" className="transaction-action secondary">Barang Masuk</a>
+          <a href="#barang-keluar" className="transaction-action primary">+ Tambah Transaksi Keluar</a>
+        </nav>
         <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB. Transaksi akun Gudang dibatasi pada tanggal kalender berjalan.</p>
       </main>
     </>
