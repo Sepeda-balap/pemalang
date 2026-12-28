@@ -116,7 +116,7 @@ export function WarehouseSalesReturns({
           </button>
         </div>
       </form>
-      <p className="page-footnote">Form Gudang tidak memuat harga, omzet, diskon, atau HPP. Retur ini adalah pengembalian sisa stok, bukan refund pelanggan.</p>
+      <p className="page-footnote">Retur ini mencatat pengembalian sisa barang dari mobil ke gudang.</p>
     </section>
   );
 }
