@@ -94,3 +94,24 @@ Jumlah migrasi yang tercatat pada database: 21.
 - Data contoh yang dipakai untuk trial tetap dipertahankan.
 - Jangan menghapus/reset data sampai pengguna menyatakan trial selesai dan menyetujui ruang lingkup reset secara eksplisit.
 - Payroll tidak termasuk V2; tetap dikelola manual di Excel.
+
+## Perubahan UI transaksi-first (28 Desember 2026)
+
+Perubahan berikut sudah dikomit langsung ke branch GitHub V2:
+
+- Halaman Admin dan Gudang kini menempatkan daftar transaksi terbaru di bagian awal halaman.
+- Daftar Admin merangkum penerimaan, transfer, retur, stok awal, dan penjualan; daftar Gudang hanya menampilkan penerimaan, transfer, dan retur tanpa data penjualan maupun nilai finansial.
+- Bilah aksi tetap di bagian bawah layar menyediakan akses cepat ke alur barang masuk dan barang keluar.
+- Header Admin memiliki dropdown Master Data dengan tautan ke tambah master data, pemeliharaan master data, dan akun Gudang.
+- Form Gudang menampilkan kategori barang dari master data. Satuan dasar dan satuan kemasan yang sudah dikonfigurasi untuk produk dapat dipilih; pilihan produk mengisi satuan dasar secara otomatis. Payload transaksi mengirim unit yang dipilih agar konversi yang sudah tersimpan di master data digunakan oleh RPC.
+- Perubahan ini tidak memerlukan migrasi database dan tidak mengubah data trial.
+
+### Status validasi UI transaksi-first
+
+- [x] Perubahan sumber dikomit pada branch Preview.
+- [ ] CI/build setelah commit terbaru selesai dan lulus.
+- [ ] Periksa tampilan Admin dan Gudang pada Preview.
+- [ ] Uji pemilihan kategori/satuan dasar dan kemasan pada akun Gudang.
+- [ ] Uji bilah aksi pada viewport ponsel.
+
+Perubahan belum dinyatakan siap operasional sebelum seluruh validasi UI di atas selesai. Production tetap tidak disentuh dan data trial tidak dibersihkan.
