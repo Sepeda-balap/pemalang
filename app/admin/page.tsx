@@ -102,7 +102,7 @@ export default async function AdminPage() {
   const transactionCount = Number(summary?.transaction_count ?? 0);
 
   const [receiptHistoryResult, transferHistoryResult, returnHistoryResult, openingHistoryResult] = await Promise.all([
-    db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
+    db.from("goods_receipts").select("id,receipt_no,receipt_date,status,supplier_id,notes").order("receipt_date", { ascending: false }).limit(30),
     db.from("stock_transfers").select("id,transfer_no,transfer_type,source_location_id,destination_location_id,transfer_date,notes,status,stock_transfer_items(id,product_id,unit_id,quantity)").order("transfer_date", { ascending: false }).limit(30),
     db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
     db.from("stock_opening_batches" as never).select("id,opening_no,opening_date,status").order("opening_date", { ascending: false }).limit(30) as unknown as Promise<{ data: { id: string; opening_no: string; opening_date: string; status: string }[] | null; error: unknown }>,
@@ -130,7 +130,7 @@ export default async function AdminPage() {
 
   const { data: receipts } = await db
     .from("goods_receipts")
-    .select("id,receipt_no,receipt_date")
+    .select("id,receipt_no,receipt_date,supplier_id,notes,status")
     .eq("status", "pending_pricing")
     .order("created_at", { ascending: true });
 
@@ -178,6 +178,9 @@ export default async function AdminPage() {
     unit_id: string;
     quantity: number;
     condition: string;
+    product_id: string;
+    unit_id: string;
+    notes: string | null;
   };
   let receiptItems: ReceiptItemRow[] = [];
   let productRows: { id: string; sku: string; name: string }[] = [];
@@ -186,7 +189,7 @@ export default async function AdminPage() {
   if (receiptIds.length > 0) {
     const [itemsResult, productsResult, unitsResult] = await Promise.all([
       db.from("goods_receipt_items")
-        .select("id,receipt_id,product_id,unit_id,quantity,condition")
+        .select("id,receipt_id,product_id,unit_id,quantity,condition,notes")
         .in("receipt_id", receiptIds),
       db.from("products").select("id,sku,name"),
       db.from("units").select("id,code,name"),
@@ -204,8 +207,11 @@ export default async function AdminPage() {
       .filter((item) => item.receipt_id === receipt.id)
       .map((item) => ({
         id: item.id,
+        product_id: item.product_id,
+        unit_id: item.unit_id,
         quantity: item.quantity,
         condition: item.condition,
+        notes: item.notes,
         product_name: productById.get(item.product_id)?.name ?? "Barang",
         sku: productById.get(item.product_id)?.sku ?? "-",
         unit: unitById.get(item.unit_id)?.code ?? "-",
@@ -223,7 +229,7 @@ export default async function AdminPage() {
             <p className="page-description">Ringkasan stok, transaksi, dan omzet operasional.</p>
           </div>
         </div>
-        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} today={today} admin/>
+        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} editableReceipts={pendingReceipts} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} suppliers={masterData.suppliers} today={today} admin/>
         <section className="surface info-panel">
           <div>
             <h2 className="info-title">Alur penerimaan barang</h2>
