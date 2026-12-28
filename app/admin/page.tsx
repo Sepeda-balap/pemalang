@@ -142,7 +142,7 @@ export default async function AdminPage() {
     ...(transferHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: "Perpindahan lokasi" })),
     ...(returnHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Retur", number: row.return_no, date: row.return_date, status: row.status, detail: "Pengembalian barang" })),
     ...(openingHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Stok awal", number: row.opening_no, date: row.opening_date, status: row.status, detail: "Saldo awal persediaan" })),
-    ...recentSales.map((row) => ({ id: row.id, type: "Penjualan", number: row.sale_no, date: row.sale_date, status: "posted", detail: row.salesperson_name })),
+    ...editableSales.map((row) => ({ id: row.id, type: "Penjualan", number: row.sale_no, date: row.sale_date, status: "posted", detail: row.salesperson_name })),
   ].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 50);
 
   const { data: receipts } = await db
