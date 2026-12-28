@@ -185,9 +185,15 @@ export function WarehouseOperations({ products, sourceLocations, destinations, t
                 {sourceLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
               </select>
             </label>
-            <label className="field-label">Lokasi tujuan
+            {selectedSource?.location_type === "central_warehouse" && <label className="field-label">Metode barang keluar gudang
+              <select className="input" value={warehouseIssueMethod} onChange={(e) => { setWarehouseIssueMethod(e.target.value as "vehicle" | "salesperson"); setDestinationId(""); }} required>
+                <option value="vehicle">Melalui mobil / kendaraan</option>
+                <option value="salesperson">Langsung ke sales</option>
+              </select>
+            </label>}
+            <label className="field-label">{selectedSource?.location_type === "central_warehouse" ? warehouseIssueMethod === "vehicle" ? "Mobil tujuan" : "Sales penerima" : "Lokasi tujuan"}
               <select className="input" value={destinationId} onChange={(e) => setDestinationId(e.target.value)} required>
-                <option value="">Pilih tujuan</option>
+                <option value="">{selectedSource?.location_type === "central_warehouse" ? warehouseIssueMethod === "vehicle" ? "Pilih mobil" : "Pilih sales" : "Pilih tujuan"}</option>
                 {availableDestinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
               </select>
             </label>
