@@ -32,12 +32,17 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
             <div className="header-role">{roleLabel}</div>
           </div>
         </div>
+        <nav className="app-primary-nav" aria-label="Navigasi utama">
+          <a href="#daftar-transaksi">Riwayat</a>
+          <a href="#input-transaksi">Input Transaksi</a>
+          {showAdminMenu && <a href="#master-data">Master Data</a>}
+          {showAdminMenu && <a href="#laporan">Laporan</a>}
+        </nav>
         <div className="header-actions">
           {showAdminMenu && <details className="header-master-menu">
             <summary>Master Data <ChevronDown size={14}/></summary>
             <div className="header-master-dropdown">
-              <a href="#master-data">Tambah Master Data</a>
-              <a href="#master-maintenance">Kelola Master Data</a>
+              <a href="#master-data">Buka Master Data</a>
               <a href="#pengguna">Akun Gudang</a>
             </div>
           </details>}
@@ -47,7 +52,12 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
           </button>
         </div>
       </div>
-      {menuOpen && <div className="mobile-menu">Gunakan menu untuk berpindah antarbagian aplikasi.</div>}
+      {menuOpen && <nav className="mobile-menu" aria-label="Navigasi mobile">
+        <a href="#daftar-transaksi" onClick={() => setMenuOpen(false)}>Riwayat Transaksi</a>
+        <a href="#input-transaksi" onClick={() => setMenuOpen(false)}>Input Transaksi</a>
+        {showAdminMenu && <a href="#master-data" onClick={() => setMenuOpen(false)}>Master Data</a>}
+        {showAdminMenu && <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>}
+      </nav>}
     </header>
   );
 }
