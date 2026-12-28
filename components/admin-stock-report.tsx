@@ -79,8 +79,17 @@ function quantity(value: number) {
 
 function csvCell(value: string | number | null) {
   let text = value === null ? "" : String(value);
-  if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+  if (typeof value !== "number" && /^[=+@\-\t\r]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function jakartaDateTime(value: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}+07:00`;
 }
 
 const conditionLabel: Record<string, string> = {
@@ -100,6 +109,7 @@ const movementLabel: Record<string, string> = {
   adjustment_in: "Penyesuaian masuk",
   adjustment_out: "Penyesuaian keluar",
   writeoff: "Penghapusan stok",
+  opening_balance: "Stok awal",
   reversal: "Koreksi / reversal",
 };
 
@@ -162,7 +172,7 @@ export function AdminStockReport({ today }: Props) {
       ["RIWAYAT PERGERAKAN STOK", report.start_date + " s.d. " + report.end_date],
       ["Waktu", "Jenis", "Lokasi", "SKU", "Barang", "Kondisi", "Perubahan", "Satuan", "Referensi", "ID Referensi", "Petugas", "Catatan"],
       ...report.movements.map((row) => [
-        row.occurred_at, movementLabel[row.movement_type] ?? row.movement_type,
+        jakartaDateTime(row.occurred_at), movementLabel[row.movement_type] ?? row.movement_type,
         row.location_name, row.sku, row.product_name,
         conditionLabel[row.stock_condition] ?? row.stock_condition,
         row.quantity_delta, row.unit_code, row.reference_type,
