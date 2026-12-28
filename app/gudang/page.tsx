@@ -20,13 +20,12 @@ function quantity(value: number) {
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
   const db = createAdminSupabaseClient();
-  const [productsResult, unitsResult, locationsResult, centralResult, transfersResult, salespeopleResult] = await Promise.all([
+  const [productsResult, unitsResult, locationsResult, centralResult, transfersResult] = await Promise.all([
     db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
     db.from("stock_transfers").select("id,transfer_no,transfer_date,destination_location_id").eq("status", "dispatched").order("created_at", { ascending: false }),
-    db.from("salespeople").select("id,full_name").eq("is_active", true).order("full_name"),
   ]);
   const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit.code]));
   const products = (productsResult.data ?? []).map((product) => ({
@@ -111,7 +110,6 @@ export default async function WarehousePage() {
             <WarehouseSalesReturns
               products={products}
               locations={destinations}
-              salespeople={salespeopleResult.data ?? []}
               today={jakartaDate()}
               centralWarehouseId={centralResult.data.id}
             />
