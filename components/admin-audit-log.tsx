@@ -47,6 +47,7 @@ export function AdminAuditLog({ rows }: { rows: AuditRow[] }) {
             </table>
           </div>
         )}
+        {rows.length > 0 && <div className="table-pagination"><span>Menampilkan {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, rows.length)} dari {rows.length} aktivitas</span><div><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Sebelumnya</button><span>Halaman {page}/{pageCount}</span><button type="button" className="btn-quiet" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>Berikutnya</button></div></div>}
       </div>
     </section>
   );
