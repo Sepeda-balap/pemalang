@@ -328,3 +328,16 @@ a { color: inherit; text-decoration: none; }
   .admin-sales-entry .sale-line .field-label:first-child,
   .admin-sales-entry .sale-line .btn-remove { grid-column:1 / -1; }
 }
+.admin-stock-adjustment { margin:24px 0; }
+.admin-stock-adjustment .adjustment-line {
+  grid-template-columns:minmax(0,1.25fr) minmax(110px,.55fr) minmax(115px,.6fr) minmax(90px,.45fr) minmax(145px,.75fr) auto;
+  align-items:end;
+}
+.admin-stock-adjustment .adjustment-line .field-label { margin:0; }
+.admin-stock-adjustment .field-hint { color:var(--muted); font-size:10px; align-self:center; }
+@media(max-width:1000px) {
+  .admin-stock-adjustment .adjustment-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+  .admin-stock-adjustment .adjustment-line { grid-template-columns:1fr; }
+}
