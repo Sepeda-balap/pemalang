@@ -52,7 +52,10 @@ BEGIN
   IF coalesce(length(trim(p_reason)), 0) < 5 THEN
     RAISE EXCEPTION 'Alasan penyesuaian wajib diisi minimal 5 karakter';
   END IF;
-  IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) < 1 OR jsonb_array_length(p_items) > 100 THEN
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' THEN
+    RAISE EXCEPTION 'Daftar barang penyesuaian harus berupa array';
+  END IF;
+  IF jsonb_array_length(p_items) < 1 OR jsonb_array_length(p_items) > 100 THEN
     RAISE EXCEPTION 'Daftar barang penyesuaian harus berisi 1 sampai 100 baris';
   END IF;
 
