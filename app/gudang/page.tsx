@@ -147,8 +147,13 @@ export default async function WarehousePage() {
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
         )}
         <nav className="transaction-action-bar" aria-label="Tambah transaksi">
-          <a href="#barang-masuk" className="transaction-action secondary">Barang Masuk</a>
-          <a href="#barang-keluar" className="transaction-action primary">+ Tambah Transaksi Keluar</a>
+          <details className="transaction-add-menu">
+            <summary>+ Tambah Transaksi</summary>
+            <div className="transaction-add-options">
+              <a href="#barang-masuk">Barang Masuk · Penerimaan</a>
+              <a href="#barang-keluar">Barang Keluar · Transfer Stok</a>
+            </div>
+          </details>
         </nav>
         <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB. Transaksi akun Gudang dibatasi pada tanggal kalender berjalan.</p>
       </main>
