@@ -1,14 +1,24 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 
-export function FloatingWorkspace({ title, buttonLabel = "Tambah Transaksi", children }: {
+export function FloatingWorkspace({ title, buttonLabel = "Tambah Transaksi", workspaceId, children }: {
   title: string;
   buttonLabel?: string;
+  workspaceId?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!workspaceId) return;
+    const openWorkspace = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === workspaceId) setOpen(true);
+    };
+    window.addEventListener("open-floating-workspace", openWorkspace);
+    return () => window.removeEventListener("open-floating-workspace", openWorkspace);
+  }, [workspaceId]);
+
   return (
     <>
       <button type="button" className="floating-workspace-trigger" onClick={() => setOpen(true)}>
