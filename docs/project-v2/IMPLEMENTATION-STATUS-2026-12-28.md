@@ -34,8 +34,9 @@ Penyelesaian modul diarahkan ke satu alur bisnis terpadu, bukan pengujian modul 
 7. `20261228160000_v2_admin_stock_adjustment.sql`
 8. `20261228161000_v2_validate_adjustment_cost.sql`
 9. `20261228162000_v2_match_salesperson_location.sql`
+10. `20261228170000_v2_fk_supporting_indexes.sql`
 
-Jumlah migrasi yang tercatat pada database: 18.
+Jumlah migrasi yang tercatat pada database: 19.
 
 ## Hasil pengujian yang sudah dilakukan
 
@@ -79,7 +80,7 @@ Jumlah migrasi yang tercatat pada database: 18.
 5. Reversal saat ini tersedia untuk penjualan; reversal penerimaan, transfer, dan stok awal belum menjadi modul tersendiri.
 6. Nonaktifkan master data belum disediakan pada UI pemeliharaan; perubahan identitas tersedia tanpa penghapusan fisik.
 7. Supabase Auth leaked-password protection masih disabled dan perlu diaktifkan di pengaturan Auth.
-8. Advisory performa (foreign key tanpa index dan unused index) masih perlu ditinjau terpisah; unused index tidak dihapus saat trial.
+8. Supabase Advisor kini tidak lagi melaporkan foreign key tanpa index setelah 33 index pendukung ditambahkan. Ada 53 advisory unused-index pada database Preview yang masih bertrafik rendah; index tidak dihapus selama trial.
 
 ## Aturan data dan lingkungan
 
