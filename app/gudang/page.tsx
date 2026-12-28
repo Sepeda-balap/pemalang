@@ -30,7 +30,7 @@ export default async function WarehousePage() {
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
     db.from("stock_transfers").select("id,transfer_no,transfer_type,source_location_id,destination_location_id,transfer_date,notes,status,stock_transfer_items(id,product_id,unit_id,quantity)").order("created_at", { ascending: false }).limit(30),
     db.from("goods_receipts").select("id,receipt_no,receipt_date,status,supplier_id,notes").order("receipt_date", { ascending: false }).limit(30),
-    db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
+    db.from("stock_returns").select("id,return_no,return_date,status,source_location_id,destination_location_id,notes,stock_return_items(id,product_id,unit_id,quantity,condition,notes)").order("return_date", { ascending: false }).limit(30),
     db.from("suppliers").select("id,name").eq("is_active", true).order("name"),
   ]);
   const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit]));
@@ -97,6 +97,19 @@ export default async function WarehousePage() {
       quantity: Number(item.quantity), condition: item.condition, notes: item.notes,
     })),
   }));
+  const editableReturns = (returnsHistoryResult.data ?? []).map((row) => ({
+    id: row.id,
+    return_no: row.return_no,
+    source_location_id: row.source_location_id,
+    destination_location_id: row.destination_location_id,
+    return_date: row.return_date,
+    notes: row.notes,
+    status: row.status,
+    items: (row.stock_return_items ?? []).map((item) => ({
+      id: item.id, product_id: item.product_id, unit_id: item.unit_id,
+      quantity: Number(item.quantity), condition: item.condition, notes: item.notes,
+    })),
+  }));
   const transactionRows = [
     ...(receiptsHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
     ...(transfersResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: destinationById.get(row.destination_location_id) ?? "Perpindahan lokasi" })),
@@ -126,6 +139,7 @@ export default async function WarehousePage() {
           rows={transactionRows}
           editableTransfers={editableTransfers}
           editableReceipts={editableReceipts}
+          editableReturns={editableReturns}
           products={products}
           suppliers={suppliersResult.data ?? []}
           locations={centralResult.data ? [{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations] : destinations}
