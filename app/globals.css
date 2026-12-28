@@ -511,3 +511,12 @@ a { color: inherit; text-decoration: none; }
   .stocktake-pagination .section-meta { grid-column:1 / -1; grid-row:1; text-align:center; }
   .stocktake-pagination button { justify-content:center; }
 }
+
+.stocktake-filter-bar {
+  display:grid; grid-template-columns:minmax(0,1.5fr) minmax(180px,.8fr); gap:12px;
+  margin:12px 0;
+}
+.stocktake-filter-bar .field-label { margin:0; }
+@media(max-width:560px) {
+  .stocktake-filter-bar { grid-template-columns:1fr; }
+}
