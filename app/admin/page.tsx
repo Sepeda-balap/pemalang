@@ -267,7 +267,7 @@ export default async function AdminPage() {
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
         <div id="master-data">
-        <FloatingWorkspace title="Master Data" buttonLabel="Master Data" workspaceId="master-data">
+        <FloatingWorkspace title="Master Data" buttonLabel="Master Data" workspaceId="master-data" hideTrigger>
           <AdminMasterData {...masterData}/>
           <AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -282,7 +282,7 @@ export default async function AdminPage() {
         </FloatingWorkspace>
         </div>
         <div id="input-transaksi">
-        <FloatingWorkspace title="Input Transaksi Admin" buttonLabel="Input Transaksi" workspaceId="input-transaksi">
+        <FloatingWorkspace title="Input Transaksi Admin" buttonLabel="Input Transaksi" workspaceId="input-transaksi" hideTrigger>
           <AdminReceiptPricing receipts={pendingReceipts}/>
           <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
           <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
@@ -298,15 +298,23 @@ export default async function AdminPage() {
         <section id="laporan">
           <AdminSalesReport today={today}/>
           <AdminStockReport today={today}/>
-          <AdminStocktake
-            products={stocktakeProductsData ?? []}
-            units={masterData.units}
-            locations={adjustmentLocationsResult.data ?? []}
-            balances={stocktakeBalances}
-            today={today}
-          />
         </section>
-        <AdminAuditLog rows={auditRows}/>
+        <div id="tutup-buku">
+          <FloatingWorkspace title="Tutup Buku & Stock Opname" buttonLabel="Tutup Buku" workspaceId="tutup-buku" hideTrigger>
+            <AdminStocktake
+              products={stocktakeProductsData ?? []}
+              units={masterData.units}
+              locations={adjustmentLocationsResult.data ?? []}
+              balances={stocktakeBalances}
+              today={today}
+            />
+          </FloatingWorkspace>
+        </div>
+        <div id="jejak-aktivitas">
+          <FloatingWorkspace title="Jejak Aktivitas" buttonLabel="Jejak Aktivitas" workspaceId="jejak-aktivitas" hideTrigger>
+            <AdminAuditLog rows={auditRows}/>
+          </FloatingWorkspace>
+        </div>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
