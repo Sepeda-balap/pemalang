@@ -107,13 +107,13 @@ export default async function AdminPage() {
 
 
   const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult, adjustmentLocationsResult] = await Promise.all([
-    db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
+    db.from("product_categories").select("id,name,description").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
-    db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
-    db.from("suppliers").select("id,supplier_code,name").eq("is_active", true).order("name"),
-    db.from("vehicles").select("id,vehicle_code,name,license_plate").eq("is_active", true).order("name"),
-    db.from("drivers").select("id,driver_code,full_name").eq("is_active", true).order("full_name"),
-    db.from("salespeople").select("id,salesperson_code,full_name").eq("is_active", true).order("full_name"),
+    db.from("products").select("id,sku,name,category_id,base_unit_id,description").eq("is_active", true).order("name"),
+    db.from("suppliers").select("id,supplier_code,name,phone,address").eq("is_active", true).order("name"),
+    db.from("vehicles").select("id,vehicle_code,name,license_plate,notes").eq("is_active", true).order("name"),
+    db.from("drivers").select("id,driver_code,full_name,phone").eq("is_active", true).order("full_name"),
+    db.from("salespeople").select("id,salesperson_code,full_name,phone").eq("is_active", true).order("full_name"),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["central_warehouse", "vehicle", "salesperson"]).order("name"),
