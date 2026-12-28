@@ -12,6 +12,11 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  function openWorkspace(workspaceId: string) {
+    window.dispatchEvent(new CustomEvent("open-floating-workspace", { detail: workspaceId }));
+    setMenuOpen(false);
+  }
+
   async function signOut() {
     setBusy(true);
     const supabase = createClient();
@@ -33,10 +38,10 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
           </div>
         </div>
         <nav className="app-primary-nav" aria-label="Navigasi utama">
-          <a href="#daftar-transaksi">Riwayat</a>
-          <a href="#input-transaksi">Input Transaksi</a>
-          {showAdminMenu && <a href="#master-data">Master Data</a>}
-          {showAdminMenu && <a href="#laporan">Laporan</a>}
+          <a href="#daftar-transaksi" onClick={() => setMenuOpen(false)}>Riwayat</a>
+          <a href="#input-transaksi" onClick={() => openWorkspace("input-transaksi")}>Input Transaksi</a>
+          {showAdminMenu && <a href="#master-data" onClick={() => openWorkspace("master-data")}>Master Data</a>}
+          {showAdminMenu && <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>}
         </nav>
         <div className="header-actions">
           {showAdminMenu && <details className="header-master-menu">
@@ -54,8 +59,8 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
       </div>
       {menuOpen && <nav className="mobile-menu" aria-label="Navigasi mobile">
         <a href="#daftar-transaksi" onClick={() => setMenuOpen(false)}>Riwayat Transaksi</a>
-        <a href="#input-transaksi" onClick={() => setMenuOpen(false)}>Input Transaksi</a>
-        {showAdminMenu && <a href="#master-data" onClick={() => setMenuOpen(false)}>Master Data</a>}
+        <a href="#input-transaksi" onClick={() => openWorkspace("input-transaksi")}>Input Transaksi</a>
+        {showAdminMenu && <a href="#master-data" onClick={() => openWorkspace("master-data")}>Master Data</a>}
         {showAdminMenu && <a href="#laporan" onClick={() => setMenuOpen(false)}>Laporan</a>}
       </nav>}
     </header>
