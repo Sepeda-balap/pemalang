@@ -11,6 +11,7 @@ import { AdminStockReport } from "@/components/admin-stock-report";
 import { AdminSalesEntry } from "@/components/admin-sales-entry";
 import { AdminUserManagement } from "@/components/admin-user-management";
 import { AdminAuditLog } from "@/components/admin-audit-log";
+import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 
 export const dynamic = "force-dynamic";
 
@@ -200,6 +201,7 @@ export default async function AdminPage() {
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
         <AdminAuditLog rows={auditRows}/>
+        <AdminSaleReversal/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
