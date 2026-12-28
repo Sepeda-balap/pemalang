@@ -120,6 +120,15 @@ const locationLabel: Record<string, string> = {
   in_transit: "Dalam perjalanan",
 };
 
+const PAGE_SIZE = 10;
+function pageRows<T>(rows: T[], page: number) {
+  return rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+}
+function TablePagination({ total, page, onPage }: { total: number; page: number; onPage: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return <div className="table-pagination"><span>Menampilkan {total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} dari {total} baris</span><div><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => onPage(page - 1)}>Sebelumnya</button><span>Halaman {page}/{pages}</span><button type="button" className="btn-quiet" disabled={page >= pages} onClick={() => onPage(page + 1)}>Berikutnya</button></div></div>;
+}
+
 export function AdminStockReport({ today }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [startDate, setStartDate] = useState(today.slice(0, 8) + "01");
@@ -127,6 +136,11 @@ export function AdminStockReport({ today }: Props) {
   const [report, setReport] = useState<StockReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [activePeriod, setActivePeriod] = useState<"week" | "month" | "year" | null>("month");
+  const [locationPage, setLocationPage] = useState(1);
+  const [balancePage, setBalancePage] = useState(1);
+  const [vehiclePage, setVehiclePage] = useState(1);
+  const [movementPage, setMovementPage] = useState(1);
 
   const loadReport = useCallback(async (start: string, end: string) => {
     setBusy(true);
@@ -154,6 +168,7 @@ export function AdminStockReport({ today }: Props) {
     const start = period === "week"
       ? shiftDate(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7))
       : period === "month" ? today.slice(0, 8) + "01" : today.slice(0, 4) + "-01-01";
+    setActivePeriod(period);
     setStartDate(start);
     setEndDate(today);
   }
@@ -192,6 +207,11 @@ export function AdminStockReport({ today }: Props) {
   }
 
   const summary = report?.summary ?? emptySummary;
+  const vehicleBalances = (report?.balances ?? []).filter((row) => row.location_type === "vehicle");
+  const visibleLocations = pageRows(report?.locations ?? [], locationPage);
+  const visibleBalances = pageRows(report?.balances ?? [], balancePage);
+  const visibleVehicles = pageRows(vehicleBalances, vehiclePage);
+  const visibleMovements = pageRows(report?.movements ?? [], movementPage);
 
   return (
     <section className="admin-report-section">
@@ -205,13 +225,13 @@ export function AdminStockReport({ today }: Props) {
       <div className="surface admin-report-panel">
         <div className="report-controls">
           <div className="report-period-buttons">
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("week")}>Minggu ini</button>
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("month")}>Bulan ini</button>
-            <button type="button" className="btn-quiet" onClick={() => choosePeriod("year")}>Tahun ini</button>
+            <button type="button" className={activePeriod === "week" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "week"} onClick={() => choosePeriod("week")}>Minggu ini</button>
+            <button type="button" className={activePeriod === "month" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "month"} onClick={() => choosePeriod("month")}>Bulan ini</button>
+            <button type="button" className={activePeriod === "year" ? "btn-quiet report-period-button is-active" : "btn-quiet report-period-button"} aria-pressed={activePeriod === "year"} onClick={() => choosePeriod("year")}>Tahun ini</button>
           </div>
           <div className="report-date-fields">
-            <label className="field-label">Dari tanggal<input className="input" type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)}/></label>
-            <label className="field-label">Sampai tanggal<input className="input" type="date" value={endDate} min={startDate} max={today} onChange={(event) => setEndDate(event.target.value)}/></label>
+            <label className="field-label">Dari tanggal<input className="input" type="date" value={startDate} max={endDate} onChange={(event) => { setActivePeriod(null); setStartDate(event.target.value); }}/></label>
+            <label className="field-label">Sampai tanggal<input className="input" type="date" value={endDate} min={startDate} max={today} onChange={(event) => { setActivePeriod(null); setEndDate(event.target.value); }}/></label>
           </div>
           <button type="button" className="btn-primary report-export" onClick={exportCsv} disabled={!report || busy}>
             <Download size={16}/> Ekspor untuk Excel
@@ -233,20 +253,21 @@ export function AdminStockReport({ today }: Props) {
             <thead><tr><th>Lokasi</th><th>Jenis lokasi</th><th>Baris saldo</th><th>Saldo negatif</th></tr></thead>
             <tbody>
               {!busy && report?.locations.length === 0 && <tr><td colSpan={4} className="report-empty">Belum ada lokasi dengan saldo stok.</td></tr>}
-              {report?.locations.map((row) => <tr key={row.location_id}>
+              {visibleLocations.map((row) => <tr key={row.location_id}>
                 <td>{row.location_name}</td><td>{locationLabel[row.location_type] ?? row.location_type}</td>
                 <td>{quantity(Number(row.balance_line_count))}</td><td>{quantity(Number(row.negative_balance_count))}</td>
               </tr>)}
             </tbody>
           </table>
         </div>
+        <TablePagination total={report?.locations.length ?? 0} page={locationPage} onPage={setLocationPage}/>
         <div className="report-table-heading"><div><strong>Saldo per lokasi</strong><span>Stok terkini berdasarkan ledger, bukan hanya periode yang dipilih</span></div>{busy && <span className="report-loading"><LoaderCircle size={15} className="spin"/> Memuat</span>}</div>
         <div className="report-table-wrap">
           <table className="report-table">
             <thead><tr><th>Lokasi</th><th>Jenis lokasi</th><th>SKU / Barang</th><th>Kondisi</th><th>Jumlah</th><th>Satuan</th></tr></thead>
             <tbody>
               {!busy && report?.balances.length === 0 && <tr><td colSpan={6} className="report-empty">Belum ada saldo stok.</td></tr>}
-              {report?.balances.map((row) => <tr key={row.location_id + row.product_id + row.stock_condition}>
+              {visibleBalances.map((row) => <tr key={row.location_id + row.product_id + row.stock_condition}>
                 <td>{row.location_name}</td><td>{locationLabel[row.location_type] ?? row.location_type}</td>
                 <td><strong>{row.product_name}</strong><span>{row.sku}</span></td>
                 <td>{conditionLabel[row.stock_condition] ?? row.stock_condition}</td>
@@ -255,6 +276,22 @@ export function AdminStockReport({ today }: Props) {
             </tbody>
           </table>
         </div>
+        <TablePagination total={report?.balances.length ?? 0} page={balancePage} onPage={setBalancePage}/>
+
+        <div className="report-table-heading"><div><strong>Stok per mobil</strong><span>Saldo terkini khusus lokasi kendaraan, termasuk barang baik dan barang nonlayak jual.</span></div></div>
+        <div className="report-table-wrap">
+          <table className="report-table">
+            <thead><tr><th>Mobil</th><th>SKU / Barang</th><th>Kondisi</th><th>Jumlah</th><th>Satuan</th></tr></thead>
+            <tbody>
+              {!busy && vehicleBalances.length === 0 && <tr><td colSpan={5} className="report-empty">Belum ada stok tercatat di mobil.</td></tr>}
+              {visibleVehicles.map((row) => <tr key={row.location_id + row.product_id + row.stock_condition}>
+                <td>{row.location_name}</td><td><strong>{row.product_name}</strong><span>{row.sku}</span></td>
+                <td>{conditionLabel[row.stock_condition] ?? row.stock_condition}</td><td>{quantity(Number(row.quantity))}</td><td>{row.unit_code}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        <TablePagination total={vehicleBalances.length} page={vehiclePage} onPage={setVehiclePage}/>
 
         <div className="report-table-heading"><div><strong>Riwayat pergerakan barang</strong><span>{report?.start_date ?? startDate} sampai {report?.end_date ?? endDate}</span></div></div>
         {report?.movements_truncated && <p className="operation-message">Ditampilkan 500 mutasi terbaru dari {report.movement_count} mutasi pada periode ini. Ekspor juga mengikuti batas tampilan.</p>}
@@ -263,7 +300,7 @@ export function AdminStockReport({ today }: Props) {
             <thead><tr><th>Waktu WIB</th><th>Jenis mutasi</th><th>Lokasi</th><th>Barang</th><th>Kondisi</th><th>Perubahan</th><th>Petugas / Referensi</th></tr></thead>
             <tbody>
               {!busy && report?.movements.length === 0 && <tr><td colSpan={7} className="report-empty">Tidak ada pergerakan pada periode ini.</td></tr>}
-              {report?.movements.map((row) => <tr key={row.movement_id}>
+              {visibleMovements.map((row) => <tr key={row.movement_id}>
                 <td>{new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(row.occurred_at))}</td>
                 <td>{movementLabel[row.movement_type] ?? row.movement_type}</td>
                 <td>{row.location_name}</td>
@@ -275,6 +312,7 @@ export function AdminStockReport({ today }: Props) {
             </tbody>
           </table>
         </div>
+        <TablePagination total={report?.movements.length ?? 0} page={movementPage} onPage={setMovementPage}/>
         <p className="report-footnote"><Warehouse size={14}/> Stok dalam satuan dasar produk. Lokasi transit ditampilkan terpisah sampai transfer diterima.</p>
       </div>
     </section>
