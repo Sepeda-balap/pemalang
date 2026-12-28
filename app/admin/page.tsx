@@ -9,6 +9,7 @@ import { AdminOpeningStock } from "@/components/admin-opening-stock";
 import { AdminSalesReport } from "@/components/admin-sales-report";
 import { AdminStockReport } from "@/components/admin-stock-report";
 import { AdminSalesEntry } from "@/components/admin-sales-entry";
+import { AdminUserManagement } from "@/components/admin-user-management";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,19 @@ export default async function AdminPage() {
   const userDb = await createServerSupabaseClient();
   const today = jakartaDate();
   const monthStart = today.slice(0, 8) + "01";
+  const [authUsersResult, warehouseProfilesResult] = await Promise.all([
+    db.auth.admin.listUsers({ page: 1, perPage: 100 }),
+    db.from("profiles").select("id,display_name,is_active").eq("role", "warehouse").order("display_name"),
+  ]);
+  if (authUsersResult.error) throw new Error("Gagal memuat akun pengguna: " + authUsersResult.error.message);
+  if (warehouseProfilesResult.error) throw new Error("Gagal memuat profil Gudang: " + warehouseProfilesResult.error.message);
+  const emailByUserId = new Map(authUsersResult.data.users.map((user) => [user.id, user.email ?? ""]));
+  const warehouseAccounts = (warehouseProfilesResult.data ?? []).map((profile) => ({
+    id: profile.id,
+    display_name: profile.display_name,
+    is_active: profile.is_active,
+    email: emailByUserId.get(profile.id) ?? "",
+  }));
 
   const { data: summaryData, error: summaryError } = await userDb.rpc(
     "rpc_admin_monthly_sales_summary" as never,
@@ -171,6 +185,7 @@ export default async function AdminPage() {
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
         <AdminMasterData {...masterData}/>
+        <AdminUserManagement accounts={warehouseAccounts}/>
         <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
         <AdminSalesEntry
           products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
