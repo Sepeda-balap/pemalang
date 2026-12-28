@@ -66,15 +66,20 @@ export function AdminStocktake({
   useEffect(() => {
     setLines((current) => {
       const previous = new Map(current.map((line) => [line.product_id + ":" + line.condition, line.counted_quantity]));
-      return currentBalances.map((item) => ({
-        product_id: item.product_id,
-        condition: item.stock_condition,
-        counted_quantity: previous.get(item.product_id + ":" + item.stock_condition) ?? "",
+      const requiredLines = [
+        ...products.map((product) => ({ product_id: product.id, condition: "good" })),
+        ...currentBalances.filter((item) => item.stock_condition !== "good").map((item) => ({
+          product_id: item.product_id, condition: item.stock_condition,
+        })),
+      ];
+      return requiredLines.map((item) => ({
+        ...item,
+        counted_quantity: previous.get(item.product_id + ":" + item.condition) ?? "",
       }));
     });
     setResult(null);
     setMessage(null);
-  }, [locationId, currentBalances]);
+  }, [locationId, currentBalances, products]);
 
   function updateLine(index: number, patch: Partial<CountLine>) {
     setLines((current) => current.map((line, i) => i === index ? { ...line, ...patch } : line));
