@@ -431,3 +431,20 @@ a { color: inherit; text-decoration: none; }
  .floating-workspace-header { padding:13px 15px; }
  .floating-workspace-content { padding:12px; }
 }
+
+
+/* Responsive primary navigation */
+.app-primary-nav { display:flex; align-items:center; gap:6px; }
+.app-primary-nav a { color:var(--ink); text-decoration:none; font-size:11px; font-weight:800; padding:9px 11px; border-radius:9px; white-space:nowrap; }
+.app-primary-nav a:hover { background:#eef4f0; color:var(--green); }
+.mobile-menu { position:absolute; z-index:80; top:100%; left:0; right:0; display:grid; gap:4px; padding:10px 16px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#fff; box-shadow:0 12px 24px rgba(20,40,30,.12); }
+.mobile-menu a { padding:12px; border-radius:9px; color:var(--ink); font-size:13px; font-weight:800; text-decoration:none; }
+.mobile-menu a:hover { background:#f1f6f3; }
+#master-data .floating-workspace-trigger { bottom:88px; }
+#input-transaksi .floating-workspace-trigger { bottom:20px; }
+@media(max-width:760px) {
+  .app-primary-nav { display:none; }
+  .app-header { position:relative; }
+  #master-data .floating-workspace-trigger { bottom:76px; }
+  #input-transaksi .floating-workspace-trigger { bottom:14px; }
+}
