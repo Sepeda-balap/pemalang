@@ -299,7 +299,7 @@ export default async function AdminPage() {
           <AdminSalesReport today={today}/>
           <AdminStockReport today={today}/>
           <AdminStocktake
-            products={masterData.products}
+            products={stocktakeProductsData ?? []}
             units={masterData.units}
             locations={adjustmentLocationsResult.data ?? []}
             balances={stocktakeBalances}
