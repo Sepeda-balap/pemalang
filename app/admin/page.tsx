@@ -232,7 +232,7 @@ export default async function AdminPage() {
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
         <div id="master-data">
-        <FloatingWorkspace title="Master Data" buttonLabel="Master Data">
+        <FloatingWorkspace title="Master Data" buttonLabel="Master Data" workspaceId="master-data">
           <AdminMasterData {...masterData}/>
           <AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -247,7 +247,7 @@ export default async function AdminPage() {
         </FloatingWorkspace>
         </div>
         <div id="input-transaksi">
-        <FloatingWorkspace title="Input Transaksi Admin" buttonLabel="Input Transaksi">
+        <FloatingWorkspace title="Input Transaksi Admin" buttonLabel="Input Transaksi" workspaceId="input-transaksi">
           <AdminReceiptPricing receipts={pendingReceipts}/>
           <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
           <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
