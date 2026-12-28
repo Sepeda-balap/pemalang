@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type Result = { ok: boolean; message: string };
 const val = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
@@ -84,7 +85,12 @@ export async function updateMasterRecord(formData: FormData): Promise<Result> {
   }
 
   if (error) return { ok: false, message: "Master data gagal diperbarui: " + error.message };
+  const userDb = await createServerSupabaseClient();
+  const { error: auditError } = await userDb.rpc("rpc_admin_log_admin_event" as never, {
+    p_action: "master_data.updated", p_entity_type: kind, p_entity_id: id,
+    p_summary: { reason: "Master data diperbarui melalui halaman Admin" },
+  } as never);
   revalidatePath("/admin");
   revalidatePath("/gudang");
-  return { ok: true, message: "Master data berhasil diperbarui." };
+  return { ok: true, message: auditError ? "Master data tersimpan, tetapi audit log gagal: " + auditError.message : "Master data berhasil diperbarui dan tercatat di audit log." };
 }
