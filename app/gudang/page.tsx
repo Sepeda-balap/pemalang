@@ -41,25 +41,29 @@ export default async function WarehousePage() {
     destination_name: destinationById.get(transfer.destination_location_id) ?? "Lokasi tujuan",
   }));
 
-  let stockRows: { product_id: string; good: number; nonSellable: number }[] = [];
-  if (centralResult.data) {
-    const { data: movements } = await db
-      .from("inventory_movements")
-      .select("product_id,quantity_delta_base,stock_condition")
-      .eq("stock_location_id", centralResult.data.id);
-    const stockByProduct = new Map<string, { good: number; nonSellable: number }>();
-    for (const movement of movements ?? []) {
-      const current = stockByProduct.get(movement.product_id) ?? { good: 0, nonSellable: 0 };
-      if (movement.stock_condition === "good") current.good += Number(movement.quantity_delta_base);
-      else current.nonSellable += Number(movement.quantity_delta_base);
-      stockByProduct.set(movement.product_id, current);
-    }
-    stockRows = products.map((product) => ({
-      product_id: product.id,
-      good: stockByProduct.get(product.id)?.good ?? 0,
-      nonSellable: stockByProduct.get(product.id)?.nonSellable ?? 0,
-    }));
+  const allStockLocations = centralResult.data
+    ? [{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations]
+    : [];
+  const { data: movements } = allStockLocations.length > 0
+    ? await db.from("inventory_movements")
+        .select("stock_location_id,product_id,quantity_delta_base,stock_condition")
+        .in("stock_location_id", allStockLocations.map((location) => location.id))
+    : { data: [] };
+  const stockByLocationProduct = new Map<string, { good: number; nonSellable: number }>();
+  for (const movement of movements ?? []) {
+    const key = movement.stock_location_id + ":" + movement.product_id;
+    const current = stockByLocationProduct.get(key) ?? { good: 0, nonSellable: 0 };
+    if (movement.stock_condition === "good") current.good += Number(movement.quantity_delta_base);
+    else current.nonSellable += Number(movement.quantity_delta_base);
+    stockByLocationProduct.set(key, current);
   }
+  const stockRows = allStockLocations.flatMap((location) => products.map((product) => ({
+    location_id: location.id,
+    location_name: location.name,
+    product_id: product.id,
+    good: stockByLocationProduct.get(location.id + ":" + product.id)?.good ?? 0,
+    nonSellable: stockByLocationProduct.get(location.id + ":" + product.id)?.nonSellable ?? 0,
+  })));
 
   return (
     <>
@@ -85,16 +89,17 @@ export default async function WarehousePage() {
           <>
             <section className="surface stock-overview">
               <div className="section-heading">
-                <div><h2 className="brand section-title">Stok gudang pusat</h2><p className="stock-caption">Jumlah berdasarkan riwayat pergerakan barang.</p></div>
+                <div><h2 className="brand section-title">Stok per lokasi</h2><p className="stock-caption">Saldo baik dan rusak/reject di gudang pusat, kendaraan, dan lokasi sales.</p></div>
                 <span className="section-meta">{products.length} jenis barang</span>
               </div>
               {products.length === 0 ? <p className="empty-state">Master barang belum tersedia. Admin perlu menambahkan produk terlebih dahulu.</p> : (
                 <div className="stock-table-wrap">
                   <table className="stock-table">
-                    <thead><tr><th>Barang</th><th>Stok baik</th><th>Rusak / reject</th></tr></thead>
-                    <tbody>{products.map((product) => {
-                      const stock = stockRows.find((row) => row.product_id === product.id);
-                      return <tr key={product.id}><td><strong>{product.name}</strong><span>{product.sku}</span></td><td>{quantity(stock?.good ?? 0)} {product.unit}</td><td>{quantity(stock?.nonSellable ?? 0)} {product.unit}</td></tr>;
+                    <thead><tr><th>Lokasi</th><th>Barang</th><th>Stok baik</th><th>Rusak / reject</th></tr></thead>
+                    <tbody>{stockRows.map((stock) => {
+                      const product = products.find((item) => item.id === stock.product_id);
+                      if (!product) return null;
+                      return <tr key={stock.location_id + ":" + stock.product_id}><td>{stock.location_name}</td><td><strong>{product.name}</strong><span>{product.sku}</span></td><td>{quantity(stock.good)} {product.unit}</td><td>{quantity(stock.nonSellable)} {product.unit}</td></tr>;
                     })}</tbody>
                   </table>
                 </div>
