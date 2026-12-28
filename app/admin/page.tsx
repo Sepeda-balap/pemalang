@@ -15,6 +15,7 @@ import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
 import { AdminMasterMaintenance } from "@/components/admin-master-maintenance";
 import { TransactionList } from "@/components/transaction-list";
+import { FloatingWorkspace } from "@/components/floating-workspace";
 
 export const dynamic = "force-dynamic";
 
@@ -206,7 +207,6 @@ export default async function AdminPage() {
           </div>
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
-        <div id="barang-masuk"><AdminReceiptPricing receipts={pendingReceipts}/>
         <AdminMasterData {...masterData}/>
         <AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -218,18 +218,21 @@ export default async function AdminPage() {
           { kind: "salesperson", title: "Sales", items: masterData.salespeople.map((item) => ({ id: item.id, code: item.salesperson_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode sales" }, { key: "name", label: "Nama sales" }, { key: "phone", label: "Telepon" }] },
         ]}/>
         <div id="pengguna"><AdminUserManagement accounts={warehouseAccounts}/></div>
-        <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/></div>
-        <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
-        <div id="barang-keluar"><AdminSalesEntry
-          products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
-          locations={saleLocationsResult.data ?? []}
-          salespeople={masterData.salespeople}
-          today={today}
-        /></div>
+        <FloatingWorkspace title="Transaksi Admin">
+          <AdminReceiptPricing receipts={pendingReceipts}/>
+          <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
+          <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
+          <AdminSalesEntry
+            products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
+            locations={saleLocationsResult.data ?? []}
+            salespeople={masterData.salespeople}
+            today={today}
+          />
+          <AdminSaleReversal/>
+        </FloatingWorkspace>
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
         <AdminAuditLog rows={auditRows}/>
-        <AdminSaleReversal/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
@@ -275,15 +278,7 @@ export default async function AdminPage() {
             </article>
           ))}
         </section>
-        <nav className="transaction-action-bar" aria-label="Tambah transaksi">
-          <details className="transaction-add-menu">
-            <summary>+ Tambah Transaksi</summary>
-            <div className="transaction-add-options">
-              <a href="#barang-masuk">Barang Masuk · Penerimaan / Stok Awal</a>
-              <a href="#barang-keluar">Barang Keluar · Penjualan</a>
-            </div>
-          </details>
-        </nav>
+
         <p className="page-footnote">Gudang & Omzet V2 · Zona waktu operasional Asia/Jakarta</p>
       </main>
     </>
