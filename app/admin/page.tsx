@@ -197,13 +197,12 @@ export default async function AdminPage() {
             <h1 className="brand page-title">Transaksi Admin</h1>
             <p className="page-description">Pantau dan kelola seluruh pergerakan stok serta penjualan.</p>
           </div>
-          <div className="access-pill"><ShieldCheck size={15}/> Akses administrator</div>
         </div>
         <TransactionList rows={transactionRows}/>
         <section className="surface info-panel">
           <div>
             <h2 className="info-title">Alur penerimaan barang</h2>
-            <p className="info-copy">Gudang mencatat jenis barang, jumlah, dan kondisi. Admin menetapkan harga beli serta harga jual sebelum penerimaan diposting dan stok bertambah. Harga tidak pernah ditampilkan pada akun Gudang.</p>
+            <p className="info-copy">Gudang mencatat jenis barang, jumlah, dan kondisi. Admin menetapkan harga beli serta harga jual sebelum penerimaan diposting dan stok bertambah.</p>
           </div>
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
