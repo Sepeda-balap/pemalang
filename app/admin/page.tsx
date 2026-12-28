@@ -104,7 +104,7 @@ export default async function AdminPage() {
     db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
     db.from("stock_transfers").select("id,transfer_no,transfer_date,status").order("transfer_date", { ascending: false }).limit(30),
     db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
-    db.from("stock_opening_batches").select("id,opening_no,opening_date,status").order("opening_date", { ascending: false }).limit(30),
+    db.from("stock_opening_batches" as never).select("id,opening_no,opening_date,status").order("opening_date", { ascending: false }).limit(30) as unknown as Promise<{ data: { id: string; opening_no: string; opening_date: string; status: string }[] | null; error: unknown }>,
   ]);
   const transactionRows = [
     ...(receiptHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
