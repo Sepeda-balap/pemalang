@@ -22,7 +22,7 @@ Penutupan dilakukan per lokasi agar stok Gudang Pusat, kendaraan, dan lokasi sal
 
 1. Admin membuka Tutup Buku & Pemeriksaan Stok.
 2. Pilih periode dan lokasi.
-3. Sistem menampilkan semua produk aktif (kondisi Baik) serta saldo non-Baik yang masih ada.
+3. Sistem menampilkan seluruh produk (kondisi Baik) serta saldo non-Baik yang masih ada, termasuk produk nonaktif yang masih memiliki saldo.
 4. Isi hitungan fisik manual pada setiap baris. Isi angka 0 bila barang tidak ditemukan. Tambahkan baris jika ditemukan barang fisik yang tidak ada di saldo sistem.
 5. Kirim pemeriksaan.
 6. Jika ada selisih, buka Input Transaksi → Koreksi Stok. Pilih arah tambah/kurangi, kondisi, lokasi, jumlah, dan alasan. Untuk penambahan stok, biaya/unit wajib bila produk belum memiliki biaya rata-rata.
