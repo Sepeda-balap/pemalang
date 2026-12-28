@@ -4,6 +4,7 @@ import { TransferEditButton, type TransferEditRecord } from "@/components/transf
 import { ReceiptEditButton, type ReceiptEditRecord } from "@/components/receipt-edit-button";
 import { ReturnEditButton, type ReturnEditRecord } from "@/components/return-edit-button";
 import { SaleEditButton, type SaleEditRecord } from "@/components/sale-edit-button";
+import { useState } from "react";
 
 export type TransactionRow = {
   id: string;
@@ -58,6 +59,10 @@ export function TransactionList({
   today?: string;
   admin?: boolean;
 }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
   const transferById = new Map(editableTransfers.map((transfer) => [transfer.id, transfer]));
   const receiptById = new Map(editableReceipts.map((receipt) => [receipt.id, receipt]));
   const returnById = new Map(editableReturns.map((item) => [item.id, item]));
@@ -70,7 +75,7 @@ export function TransactionList({
       </div>
       {rows.length === 0 ? <p className="empty-state">{emptyText}</p> : (
         <div className="transaction-list">
-          {rows.map((row) => (
+          {visibleRows.map((row) => (
             <article className="transaction-row" key={row.type + ":" + row.id}>
               <div className="transaction-main">
                 <span className="transaction-type">{row.type}</span>
@@ -114,6 +119,7 @@ export function TransactionList({
           ))}
         </div>
       )}
+      {rows.length > 0 && <div className="table-pagination"><span>Menampilkan {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, rows.length)} dari {rows.length} transaksi</span><div><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Sebelumnya</button><span>Halaman {page}/{pageCount}</span><button type="button" className="btn-quiet" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>Berikutnya</button></div></div>}
     </section>
   );
 }
