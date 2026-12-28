@@ -2,6 +2,7 @@
 
 import { TransferEditButton, type TransferEditRecord } from "@/components/transfer-edit-button";
 import { ReceiptEditButton, type ReceiptEditRecord } from "@/components/receipt-edit-button";
+import { ReturnEditButton, type ReturnEditRecord } from "@/components/return-edit-button";
 
 export type TransactionRow = {
   id: string;
@@ -34,6 +35,7 @@ export function TransactionList({
   emptyText = "Belum ada transaksi.",
   editableTransfers = [],
   editableReceipts = [],
+  editableReturns = [],
   products = [],
   locations = [],
   suppliers = [],
@@ -44,6 +46,7 @@ export function TransactionList({
   emptyText?: string;
   editableTransfers?: TransferEditRecord[];
   editableReceipts?: ReceiptEditRecord[];
+  editableReturns?: ReturnEditRecord[];
   products?: ProductOption[];
   locations?: LocationOption[];
   suppliers?: SupplierOption[];
@@ -52,6 +55,7 @@ export function TransactionList({
 }) {
   const transferById = new Map(editableTransfers.map((transfer) => [transfer.id, transfer]));
   const receiptById = new Map(editableReceipts.map((receipt) => [receipt.id, receipt]));
+  const returnById = new Map(editableReturns.map((item) => [item.id, item]));
   return (
     <section className="surface transaction-list-section" id="daftar-transaksi">
       <div className="section-heading">
@@ -83,6 +87,15 @@ export function TransactionList({
                     receipt={receiptById.get(row.id)!}
                     products={products}
                     suppliers={suppliers}
+                    today={today}
+                    admin={admin}
+                  />
+                )}
+                {row.type === "Retur" && returnById.has(row.id) && (
+                  <ReturnEditButton
+                    returnRecord={returnById.get(row.id)!}
+                    products={products}
+                    locations={locations}
                     today={today}
                     admin={admin}
                   />
