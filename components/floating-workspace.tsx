@@ -3,10 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 
-export function FloatingWorkspace({ title, buttonLabel = "Tambah Transaksi", workspaceId, children }: {
+export function FloatingWorkspace({ title, buttonLabel = "Tambah Transaksi", workspaceId, hideTrigger = false, children }: {
   title: string;
   buttonLabel?: string;
   workspaceId?: string;
+  hideTrigger?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -21,9 +22,9 @@ export function FloatingWorkspace({ title, buttonLabel = "Tambah Transaksi", wor
 
   return (
     <>
-      <button type="button" className="floating-workspace-trigger" onClick={() => setOpen(true)}>
+      {!hideTrigger && <button type="button" className="floating-workspace-trigger" onClick={() => setOpen(true)}>
         <Plus size={18}/>{buttonLabel}
-      </button>
+      </button>}
       {open && (
         <div className="floating-workspace-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setOpen(false);
