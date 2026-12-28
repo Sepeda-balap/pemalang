@@ -102,6 +102,7 @@ export default async function WarehousePage() {
             </section>
             <WarehouseOperations
               products={products}
+              sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
               destinations={destinations}
               pendingTransfers={pendingTransfers}
               today={jakartaDate()}
