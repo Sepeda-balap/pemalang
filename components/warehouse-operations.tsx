@@ -176,7 +176,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
     <section className="warehouse-operations">
       {message && <div className={message.kind === "success" ? "operation-message success" : "operation-message error"} role="status">{message.text}</div>}
       <div className="operation-grid">
-        <section className="surface operation-card">
+        <section className="surface operation-card" id="barang-masuk">
           <div className="operation-heading"><div className="module-icon"><ArrowDownToLine size={20}/></div><div><h2>Penerimaan barang</h2><p>Catat barang dan jumlah. Harga hanya dapat diisi Admin.</p></div></div>
           <form onSubmit={submitReceipt}>
             <label className="field-label">Nomor penerimaan<input className="input" value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} placeholder="PB-20261227-001" required /></label>
@@ -189,7 +189,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
           </form>
         </section>
 
-        <section className="surface operation-card">
+        <section className="surface operation-card" id="barang-keluar">
           <div className="operation-heading"><div className="module-icon"><ArrowLeftRight size={20}/></div><div><h2>Transfer stok</h2><p>Pindahkan stok dari gudang ke kendaraan/lokasi sales atau antar kendaraan.</p></div></div>
           <form onSubmit={submitTransfer}>
             <label className="field-label">Nomor transfer<input className="input" value={transferNo} onChange={(e) => setTransferNo(e.target.value)} placeholder="TR-20261227-001" required /></label>
