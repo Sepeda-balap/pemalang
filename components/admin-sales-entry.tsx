@@ -6,7 +6,7 @@ import { LoaderCircle, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Product = { id: string; sku: string; name: string; base_unit_id: string; unit: string };
-type Location = { id: string; name: string; location_type: string };
+type Location = { id: string; name: string; location_type: string; salesperson_id?: string | null };
 type Salesperson = { id: string; full_name: string };
 type SaleLine = { product_id: string; quantity: string; discount_amount: string };
 
@@ -33,6 +33,7 @@ export function AdminSalesEntry({
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const validLocations = locations.filter((location) => ["vehicle", "salesperson"].includes(location.location_type));
+  const selectedLocation = validLocations.find((location) => location.id === sourceLocationId);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,13 +96,13 @@ export function AdminSalesEntry({
             <input className="input" value={saleNo} onChange={(event) => setSaleNo(event.target.value)} placeholder="JL-20261228-001" required/>
           </label>
           <label className="field-label">Sales
-            <select className="input" value={salespersonId} onChange={(event) => setSalespersonId(event.target.value)} required>
+            <select className="input" value={salespersonId} onChange={(event) => setSalespersonId(event.target.value)} disabled={selectedLocation?.location_type === "salesperson"} required>
               <option value="">Pilih sales</option>
               {salespeople.map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}
             </select>
           </label>
           <label className="field-label">Sumber stok
-            <select className="input" value={sourceLocationId} onChange={(event) => setSourceLocationId(event.target.value)} required>
+            <select className="input" value={sourceLocationId} onChange={(event) => { const nextId = event.target.value; const location = validLocations.find((item) => item.id === nextId); setSourceLocationId(nextId); if (location?.location_type === "salesperson" && location.salesperson_id) setSalespersonId(location.salesperson_id); }} required>
               <option value="">Pilih kendaraan/lokasi sales</option>
               {validLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
             </select>
@@ -133,7 +134,7 @@ export function AdminSalesEntry({
           </button>
         </div>
       </form>
-      <p className="page-footnote">Penjualan hanya dapat diposting oleh Admin. Akun Gudang tidak dapat memasukkan diskon atau mengakses nilai penjualan dan HPP.</p>
+      <p className="page-footnote">Penjualan hanya dapat diposting oleh Admin. Jika sumber stok adalah lokasi sales, sales otomatis mengikuti pemilik lokasi. Jika sumber kendaraan, driver diambil dari penugasan kendaraan yang aktif.</p>
     </section>
   );
 }
