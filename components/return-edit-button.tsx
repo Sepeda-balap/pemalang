@@ -57,8 +57,8 @@ export function ReturnEditButton({ returnRecord, products, locations, today, adm
       });
       const seen = new Set<string>();
       for (const item of payload) {
-        const key = item.product_id + ":" + item.unit_id + ":" + item.condition;
-        if (seen.has(key)) throw new Error("Barang, satuan, dan kondisi yang sama harus digabung.");
+        const key = item.product_id + ":" + item.condition;
+        if (seen.has(key)) throw new Error("Barang yang sama dengan kondisi yang sama harus digabung meskipun satuannya berbeda.");
         seen.add(key);
       }
       const { error } = await supabase.rpc("rpc_update_stock_return" as never, {
