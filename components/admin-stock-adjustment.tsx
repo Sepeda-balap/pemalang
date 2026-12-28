@@ -62,7 +62,7 @@ export function AdminStockAdjustment({
           unit_cost: unitCost,
         };
       });
-      const { data, error } = await supabase.rpc("rpc_admin_adjust_stock" as never, {
+      const { error } = await supabase.rpc("rpc_admin_adjust_stock" as never, {
         p_adjustment_no: adjustmentNo.trim(),
         p_adjustment_date: today,
         p_location_id: locationId,
