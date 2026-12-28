@@ -10,6 +10,7 @@ import { AdminSalesReport } from "@/components/admin-sales-report";
 import { AdminStockReport } from "@/components/admin-stock-report";
 import { AdminSalesEntry } from "@/components/admin-sales-entry";
 import { AdminUserManagement } from "@/components/admin-user-management";
+import { AdminAuditLog } from "@/components/admin-audit-log";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,9 @@ export default async function AdminPage() {
     throw new Error("Gagal memuat ringkasan penjualan: " + summaryError.message);
   }
   const summary = summaryData as unknown as MonthlySummary;
+  const { data: auditData, error: auditError } = await userDb.rpc("rpc_admin_audit_logs" as never, { p_limit: 50 } as never);
+  if (auditError) throw new Error("Gagal memuat jejak aktivitas: " + auditError.message);
+  const auditRows = (auditData as unknown as { rows: { id: string; actor_name: string; action: string; entity_type: string; entity_id: string; reason: string | null; occurred_at: string }[] }).rows ?? [];
   const omzetMonth = Number(summary?.omzet ?? 0);
   const cogsMonth = Number(summary?.cogs ?? 0);
   const grossProfitMonth = Number(summary?.gross_profit ?? omzetMonth - cogsMonth);
@@ -195,6 +199,7 @@ export default async function AdminPage() {
         />
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
+        <AdminAuditLog rows={auditRows}/>
         <section className="admin-financial-section">
           <div className="section-heading">
             <div>
