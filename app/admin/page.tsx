@@ -107,7 +107,7 @@ export default async function AdminPage() {
   })?.balances ?? []);
   const { data: stocktakeProductsData, error: stocktakeProductsError } = await db
     .from("products")
-    .select("id,sku,name,base_unit_id")
+    .select("id,sku,name,base_unit_id,is_active")
     .order("name");
   if (stocktakeProductsError) throw new Error("Gagal memuat daftar barang untuk stock opname: " + stocktakeProductsError.message);
   const omzetMonth = Number(summary?.omzet ?? 0);
