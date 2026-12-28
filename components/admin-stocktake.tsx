@@ -64,9 +64,14 @@ export function AdminStocktake({
   const currentBalances = useMemo(() => balances.filter((item) => item.location_id === locationId && Number(item.quantity) !== 0), [balances, locationId]);
 
   useEffect(() => {
-    setLines(currentBalances.map((item) => ({
-      product_id: item.product_id, condition: item.stock_condition, counted_quantity: "",
-    })));
+    setLines((current) => {
+      const previous = new Map(current.map((line) => [line.product_id + ":" + line.condition, line.counted_quantity]));
+      return currentBalances.map((item) => ({
+        product_id: item.product_id,
+        condition: item.stock_condition,
+        counted_quantity: previous.get(item.product_id + ":" + item.stock_condition) ?? "",
+      }));
+    });
     setResult(null);
     setMessage(null);
   }, [locationId, currentBalances]);
