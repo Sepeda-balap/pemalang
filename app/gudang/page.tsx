@@ -21,7 +21,7 @@ function quantity(value: number) {
 export default async function WarehousePage() {
   const profile = await requireRole("warehouse");
   const db = createAdminSupabaseClient();
-  const [productsResult, unitsResult, categoriesResult, conversionsResult, locationsResult, centralResult, transfersResult, receiptsHistoryResult, returnsHistoryResult] = await Promise.all([
+  const [productsResult, unitsResult, categoriesResult, conversionsResult, locationsResult, centralResult, transfersResult, receiptsHistoryResult, returnsHistoryResult, suppliersResult] = await Promise.all([
     db.from("products").select("id,sku,name,category_id,base_unit_id").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
@@ -29,8 +29,9 @@ export default async function WarehousePage() {
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
     db.from("stock_transfers").select("id,transfer_no,transfer_type,source_location_id,destination_location_id,transfer_date,notes,status,stock_transfer_items(id,product_id,unit_id,quantity)").order("created_at", { ascending: false }).limit(30),
-    db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
+    db.from("goods_receipts").select("id,receipt_no,receipt_date,status,supplier_id,notes").order("receipt_date", { ascending: false }).limit(30),
     db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
+    db.from("suppliers").select("id,name").eq("is_active", true).order("name"),
   ]);
   const unitById = new Map((unitsResult.data ?? []).map((unit) => [unit.id, unit]));
   const categoryById = new Map((categoriesResult.data ?? []).map((category) => [category.id, category.name]));
@@ -79,6 +80,23 @@ export default async function WarehousePage() {
       id: item.id, product_id: item.product_id, unit_id: item.unit_id, quantity: Number(item.quantity),
     })),
   }));
+  const pendingReceiptRows = (receiptsHistoryResult.data ?? []).filter((row) => row.status === "pending_pricing");
+  const pendingReceiptIds = pendingReceiptRows.map((row) => row.id);
+  const { data: pendingReceiptItemsData } = pendingReceiptIds.length > 0
+    ? await db.from("goods_receipt_items").select("id,receipt_id,product_id,unit_id,quantity,condition,notes").in("receipt_id", pendingReceiptIds)
+    : { data: [] };
+  const editableReceipts = pendingReceiptRows.map((receipt) => ({
+    id: receipt.id,
+    receipt_no: receipt.receipt_no,
+    supplier_id: receipt.supplier_id,
+    receipt_date: receipt.receipt_date,
+    notes: receipt.notes,
+    status: receipt.status,
+    items: (pendingReceiptItemsData ?? []).filter((item) => item.receipt_id === receipt.id).map((item) => ({
+      id: item.id, product_id: item.product_id, unit_id: item.unit_id,
+      quantity: Number(item.quantity), condition: item.condition, notes: item.notes,
+    })),
+  }));
   const transactionRows = [
     ...(receiptsHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
     ...(transfersResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: destinationById.get(row.destination_location_id) ?? "Perpindahan lokasi" })),
@@ -107,7 +125,9 @@ export default async function WarehousePage() {
         <TransactionList
           rows={transactionRows}
           editableTransfers={editableTransfers}
+          editableReceipts={editableReceipts}
           products={products}
+          suppliers={suppliersResult.data ?? []}
           locations={centralResult.data ? [{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations] : destinations}
           today={jakartaDate()}
         />
