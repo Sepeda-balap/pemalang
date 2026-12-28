@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type ActionResult = { ok: boolean; message: string };
 
@@ -43,8 +44,10 @@ export async function createWarehouseAccount(formData: FormData): Promise<Action
     return { ok: false, message: "Profil Gudang gagal dibuat: " + profileError.message };
   }
 
+  const userDb = await createServerSupabaseClient();
+  const { error: auditError } = await userDb.rpc("rpc_admin_log_admin_event" as never, { p_action: "user_account.created", p_entity_type: "user_account", p_entity_id: data.user.id, p_summary: { reason: "Akun Gudang dibuat oleh Admin" } } as never);
   revalidatePath("/admin");
-  return { ok: true, message: "Akun Gudang berhasil dibuat dan dapat digunakan untuk login." };
+  return { ok: true, message: auditError ? "Akun berhasil dibuat, tetapi audit log gagal: " + auditError.message : "Akun Gudang berhasil dibuat dan tercatat di audit log." };
 }
 
 export async function updateWarehouseAccount(formData: FormData): Promise<ActionResult> {
@@ -81,8 +84,10 @@ export async function updateWarehouseAccount(formData: FormData): Promise<Action
     .eq("role", "warehouse");
   if (profileError) return { ok: false, message: "Kredensial berubah, tetapi nama profil gagal diperbarui: " + profileError.message };
 
+  const userDb = await createServerSupabaseClient();
+  const { error: auditError } = await userDb.rpc("rpc_admin_log_admin_event" as never, { p_action: "user_account.updated", p_entity_type: "user_account", p_entity_id: userId, p_summary: { reason: "Nama atau kredensial akun Gudang diperbarui oleh Admin" } } as never);
   revalidatePath("/admin");
-  return { ok: true, message: "Akun Gudang berhasil diperbarui." };
+  return { ok: true, message: auditError ? "Akun tersimpan, tetapi audit log gagal: " + auditError.message : "Akun Gudang berhasil diperbarui dan tercatat di audit log." };
 }
 
 export async function setWarehouseAccountActive(formData: FormData): Promise<ActionResult> {
@@ -106,6 +111,8 @@ export async function setWarehouseAccountActive(formData: FormData): Promise<Act
     .eq("role", "warehouse");
   if (error) return { ok: false, message: "Status akun gagal diperbarui: " + error.message };
 
+  const userDb = await createServerSupabaseClient();
+  const { error: auditError } = await userDb.rpc("rpc_admin_log_admin_event" as never, { p_action: active ? "user_account.activated" : "user_account.deactivated", p_entity_type: "user_account", p_entity_id: userId, p_summary: { reason: active ? "Akun Gudang diaktifkan oleh Admin" : "Akun Gudang dinonaktifkan oleh Admin" } } as never);
   revalidatePath("/admin");
-  return { ok: true, message: active ? "Akun Gudang diaktifkan." : "Akun Gudang dinonaktifkan." };
+  return { ok: true, message: auditError ? "Status akun tersimpan, tetapi audit log gagal: " + auditError.message : active ? "Akun Gudang diaktifkan dan tercatat di audit log." : "Akun Gudang dinonaktifkan dan tercatat di audit log." };
 }
