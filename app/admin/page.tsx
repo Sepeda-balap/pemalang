@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, ClipboardList, FileSpreadsheet, PackagePlus, ShieldCheck, Truck } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, FileSpreadsheet, PackagePlus, Truck } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
