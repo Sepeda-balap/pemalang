@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 type AuditRow = {
   id: string;
   actor_name: string;
@@ -17,6 +19,10 @@ function jakartaTime(value: string) {
 }
 
 export function AdminAuditLog({ rows }: { rows: AuditRow[] }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
   return (
     <section className="admin-report-section admin-audit-log">
       <div className="section-heading">
@@ -28,7 +34,7 @@ export function AdminAuditLog({ rows }: { rows: AuditRow[] }) {
           <div className="report-table-wrap">
             <table className="report-table">
               <thead><tr><th>Waktu (WIB)</th><th>Petugas</th><th>Aktivitas</th><th>Jenis data</th><th>ID referensi</th><th>Alasan</th></tr></thead>
-              <tbody>{rows.map((row) => (
+              <tbody>{visibleRows.map((row) => (
                 <tr key={row.id}>
                   <td>{jakartaTime(row.occurred_at)}</td>
                   <td>{row.actor_name}</td>
