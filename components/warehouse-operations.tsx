@@ -199,7 +199,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
             </div>
             <button type="button" className="btn-quiet" onClick={() => setTransferItems((current) => [...current, newItem()])}>+ Tambah barang</button>
             <label className="field-label">Catatan (opsional)<textarea className="input operation-textarea" value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} /></label>
-            <button className="btn-primary operation-submit" disabled={busy !== "" || products.length === 0 || sourceLocations.length === 0 || availableDestinations.length === 0>{busy === "transfer" ? <LoaderCircle className="spin" size={17}/> : null} Kirim transfer</button>
+            <button className="btn-primary operation-submit" disabled={busy !== "" || products.length === 0 || sourceLocations.length === 0 || availableDestinations.length === 0}>{busy === "transfer" ? <LoaderCircle className="spin" size={17}/> : null} Kirim transfer</button>
           </form>
         </section>
       </div>
