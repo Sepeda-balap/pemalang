@@ -46,7 +46,7 @@ export default async function WarehousePage() {
         })
         .filter((unit): unit is { id: string; code: string; name: string; factor: number } => unit !== null),
     ];
-    return { ...product, unit: baseUnit?.code ?? "unit", category_name: categoryById.get(product.category_id) ?? "Tanpa kategori", unit_options: unitOptions };
+    return { ...product, unit: baseUnit?.code ?? "unit", category_name: (product.category_id ? categoryById.get(product.category_id) : undefined) ?? "Tanpa kategori", unit_options: unitOptions };
   });
   const destinations = locationsResult.data ?? [];
   const destinationById = new Map(destinations.map((location) => [location.id, location.name]));
