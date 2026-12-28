@@ -13,6 +13,7 @@ import { AdminUserManagement } from "@/components/admin-user-management";
 import { AdminAuditLog } from "@/components/admin-audit-log";
 import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
+import { AdminMasterMaintenance } from "@/components/admin-master-maintenance";
 
 export const dynamic = "force-dynamic";
 
@@ -192,6 +193,15 @@ export default async function AdminPage() {
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
         <AdminMasterData {...masterData}/>
+        <AdminMasterMaintenance sections={[
+          { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
+          { kind: "unit", title: "Satuan", items: masterData.units.map((item) => ({ id: item.id, code: item.code, name: item.name })), fields: [{ key: "code", label: "Kode satuan" }, { key: "name", label: "Nama satuan" }] },
+          { kind: "product", title: "Barang", items: masterData.products.map((item) => ({ id: item.id, sku: item.sku, name: item.name, description: item.description })), fields: [{ key: "sku", label: "SKU" }, { key: "name", label: "Nama barang" }, { key: "description", label: "Keterangan", multiline: true }] },
+          { kind: "supplier", title: "Pemasok", items: masterData.suppliers.map((item) => ({ id: item.id, code: item.supplier_code, name: item.name, phone: item.phone, address: item.address })), fields: [{ key: "code", label: "Kode pemasok" }, { key: "name", label: "Nama pemasok" }, { key: "phone", label: "Telepon" }, { key: "address", label: "Alamat", multiline: true }] },
+          { kind: "vehicle", title: "Kendaraan", items: masterData.vehicles.map((item) => ({ id: item.id, code: item.vehicle_code, name: item.name, license_plate: item.license_plate, notes: item.notes })), fields: [{ key: "code", label: "Kode kendaraan" }, { key: "name", label: "Nama kendaraan" }, { key: "license_plate", label: "Nomor polisi" }, { key: "notes", label: "Catatan", multiline: true }] },
+          { kind: "driver", title: "Driver", items: masterData.drivers.map((item) => ({ id: item.id, code: item.driver_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode driver" }, { key: "name", label: "Nama driver" }, { key: "phone", label: "Telepon" }] },
+          { kind: "salesperson", title: "Sales", items: masterData.salespeople.map((item) => ({ id: item.id, code: item.salesperson_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode sales" }, { key: "name", label: "Nama sales" }, { key: "phone", label: "Telepon" }] },
+        ]}/>
         <AdminUserManagement accounts={warehouseAccounts}/>
         <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
         <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
