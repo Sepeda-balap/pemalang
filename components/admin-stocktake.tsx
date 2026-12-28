@@ -105,6 +105,7 @@ export function AdminStocktake({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setResult(null);
     setMessage(null);
     try {
       if (!locationId) throw new Error("Pilih lokasi yang akan dihitung.");
