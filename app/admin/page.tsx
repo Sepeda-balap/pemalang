@@ -85,7 +85,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: true });
 
 
-  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult] = await Promise.all([
+  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult] = await Promise.all([
     db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
@@ -94,10 +94,12 @@ export default async function AdminPage() {
     db.from("drivers").select("id,driver_code,full_name").eq("is_active", true).order("full_name"),
     db.from("salespeople").select("id,salesperson_code,full_name").eq("is_active", true).order("full_name"),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
+    db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
   ]);
   const masterData = {
     categories: categoriesResult.data ?? [],
     units: unitsResult.data ?? [],
+    conversions: conversionsResult.data ?? [],
     products: productsMasterResult.data ?? [],
     suppliers: suppliersResult.data ?? [],
     vehicles: vehiclesResult.data ?? [],
