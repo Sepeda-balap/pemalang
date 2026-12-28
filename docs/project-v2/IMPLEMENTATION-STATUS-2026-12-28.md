@@ -101,7 +101,7 @@ Perubahan berikut sudah dikomit langsung ke branch GitHub V2:
 
 - Halaman Admin dan Gudang kini menempatkan daftar transaksi terbaru di bagian awal halaman.
 - Daftar Admin merangkum penerimaan, transfer, retur, stok awal, dan penjualan; daftar Gudang hanya menampilkan penerimaan, transfer, dan retur tanpa data penjualan maupun nilai finansial.
-- Bilah aksi tetap di bagian bawah layar menyediakan akses cepat ke alur barang masuk dan barang keluar.
+- Tombol “+ Tambah Transaksi” tetap di bagian bawah layar membuka pilihan alur barang masuk dan barang keluar.
 - Header Admin memiliki dropdown Master Data dengan tautan ke tambah master data, pemeliharaan master data, dan akun Gudang.
 - Form Gudang menampilkan kategori barang dari master data. Satuan dasar dan satuan kemasan yang sudah dikonfigurasi untuk produk dapat dipilih; pilihan produk mengisi satuan dasar secara otomatis. Payload transaksi mengirim unit yang dipilih agar konversi yang sudah tersimpan di master data digunakan oleh RPC.
 - Perubahan ini tidak memerlukan migrasi database dan tidak mengubah data trial.
@@ -109,7 +109,7 @@ Perubahan berikut sudah dikomit langsung ke branch GitHub V2:
 ### Status validasi UI transaksi-first
 
 - [x] Perubahan sumber dikomit pada branch Preview.
-- [ ] CI/build setelah commit terbaru selesai dan lulus.
+- [x] CI/build untuk commit UI `3a0543d4239e2958cdc83d01121cce0d53a747bc` selesai dan lulus: dependency audit, lint, typecheck, Next.js production build, dan Vercel Preview READY.
 - [ ] Periksa tampilan Admin dan Gudang pada Preview.
 - [ ] Uji pemilihan kategori/satuan dasar dan kemasan pada akun Gudang.
 - [ ] Uji bilah aksi pada viewport ponsel.
