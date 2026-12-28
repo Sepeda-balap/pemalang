@@ -14,6 +14,7 @@ import { AdminAuditLog } from "@/components/admin-audit-log";
 import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
 import { AdminMasterMaintenance } from "@/components/admin-master-maintenance";
+import { TransactionList } from "@/components/transaction-list";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,20 @@ export default async function AdminPage() {
   const recentSales = summary?.recent_sales ?? [];
   const transactionCount = Number(summary?.transaction_count ?? 0);
 
+  const [receiptHistoryResult, transferHistoryResult, returnHistoryResult, openingHistoryResult] = await Promise.all([
+    db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
+    db.from("stock_transfers").select("id,transfer_no,transfer_date,status").order("transfer_date", { ascending: false }).limit(30),
+    db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
+    db.from("stock_opening_batches").select("id,opening_no,opening_date,status").order("opening_date", { ascending: false }).limit(30),
+  ]);
+  const transactionRows = [
+    ...(receiptHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
+    ...(transferHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: "Perpindahan lokasi" })),
+    ...(returnHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Retur", number: row.return_no, date: row.return_date, status: row.status, detail: "Pengembalian barang" })),
+    ...(openingHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Stok awal", number: row.opening_no, date: row.opening_date, status: row.status, detail: "Saldo awal persediaan" })),
+    ...recentSales.map((row) => ({ id: row.id, type: "Penjualan", number: row.sale_no, date: row.sale_date, status: "posted", detail: row.salesperson_name })),
+  ].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 50);
+
   const { data: receipts } = await db
     .from("goods_receipts")
     .select("id,receipt_no,receipt_date")
@@ -174,16 +189,17 @@ export default async function AdminPage() {
 
   return (
     <>
-      <AppHeader name={profile.display_name} roleLabel="Administrator"/>
+      <AppHeader name={profile.display_name} roleLabel="Administrator" showAdminMenu/>
       <main className="page-wrap app-main">
         <div className="page-heading">
           <div>
             <p className="eyebrow">Ringkasan operasional</p>
-            <h1 className="brand page-title">Dashboard Admin</h1>
-            <p className="page-description">Kontrol persediaan dan kinerja penjualan dari satu tempat.</p>
+            <h1 className="brand page-title">Transaksi Admin</h1>
+            <p className="page-description">Pantau dan kelola seluruh pergerakan stok serta penjualan.</p>
           </div>
           <div className="access-pill"><ShieldCheck size={15}/> Akses administrator</div>
         </div>
+        <TransactionList rows={transactionRows}/>
         <section className="surface info-panel">
           <div>
             <h2 className="info-title">Alur penerimaan barang</h2>
@@ -192,8 +208,8 @@ export default async function AdminPage() {
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
         <AdminReceiptPricing receipts={pendingReceipts}/>
-        <AdminMasterData {...masterData}/>
-        <AdminMasterMaintenance sections={[
+        <div id="master-data"><AdminMasterData {...masterData}/></div>
+        <div id="master-maintenance"><AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
           { kind: "unit", title: "Satuan", items: masterData.units.map((item) => ({ id: item.id, code: item.code, name: item.name })), fields: [{ key: "code", label: "Kode satuan" }, { key: "name", label: "Nama satuan" }] },
           { kind: "product", title: "Barang", items: masterData.products.map((item) => ({ id: item.id, sku: item.sku, name: item.name, description: item.description })), fields: [{ key: "sku", label: "SKU" }, { key: "name", label: "Nama barang" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -201,16 +217,16 @@ export default async function AdminPage() {
           { kind: "vehicle", title: "Kendaraan", items: masterData.vehicles.map((item) => ({ id: item.id, code: item.vehicle_code, name: item.name, license_plate: item.license_plate, notes: item.notes })), fields: [{ key: "code", label: "Kode kendaraan" }, { key: "name", label: "Nama kendaraan" }, { key: "license_plate", label: "Nomor polisi" }, { key: "notes", label: "Catatan", multiline: true }] },
           { kind: "driver", title: "Driver", items: masterData.drivers.map((item) => ({ id: item.id, code: item.driver_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode driver" }, { key: "name", label: "Nama driver" }, { key: "phone", label: "Telepon" }] },
           { kind: "salesperson", title: "Sales", items: masterData.salespeople.map((item) => ({ id: item.id, code: item.salesperson_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode sales" }, { key: "name", label: "Nama sales" }, { key: "phone", label: "Telepon" }] },
-        ]}/>
-        <AdminUserManagement accounts={warehouseAccounts}/>
-        <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
+        ]}/></div>
+        <div id="pengguna"><AdminUserManagement accounts={warehouseAccounts}/></div>
+        <div id="barang-masuk"><AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/></div>
         <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
-        <AdminSalesEntry
+        <div id="barang-keluar"><AdminSalesEntry
           products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
           locations={saleLocationsResult.data ?? []}
           salespeople={masterData.salespeople}
           today={today}
-        />
+        /></div>
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
         <AdminAuditLog rows={auditRows}/>
@@ -260,6 +276,10 @@ export default async function AdminPage() {
             </article>
           ))}
         </section>
+        <nav className="transaction-action-bar" aria-label="Tambah transaksi">
+          <a href="#barang-masuk" className="transaction-action secondary">Barang Masuk</a>
+          <a href="#barang-keluar" className="transaction-action primary">+ Tambah Transaksi Keluar</a>
+        </nav>
         <p className="page-footnote">Gudang & Omzet V2 · Zona waktu operasional Asia/Jakarta</p>
       </main>
     </>
