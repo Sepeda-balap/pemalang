@@ -9,6 +9,8 @@
   - Tujuan penerimaan tetap gudang pusat sesuai model data saat ini.
   - Perubahan belum mengubah saldo stok atau HPP karena penerimaan belum diposting.
   - Admin dapat mengubah tanggal ke tanggal lampau (tidak boleh masa depan).
+  - Gudang mendapat tombol Edit di riwayat transaksi hanya untuk penerimaan bertanggal hari ini; tanggal dikunci pada form.
+  - Form tidak menampilkan harga beli, harga jual, atau nilai keuangan.
   - Gudang hanya dapat mengedit jika tanggal lama dan tanggal baru sama dengan tanggal berjalan WIB.
   - Perubahan menyimpan snapshot sebelum/sesudah pada audit log.
 
