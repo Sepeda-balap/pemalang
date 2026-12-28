@@ -13,6 +13,7 @@ import { AdminUserManagement } from "@/components/admin-user-management";
 import { AdminAuditLog } from "@/components/admin-audit-log";
 import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
+import { AdminStocktake } from "@/components/admin-stocktake";
 import { AdminMasterMaintenance } from "@/components/admin-master-maintenance";
 import { TransactionList } from "@/components/transaction-list";
 import type { SaleEditRecord } from "@/components/sale-edit-button";
@@ -96,6 +97,14 @@ export default async function AdminPage() {
   const { data: auditData, error: auditError } = await userDb.rpc("rpc_admin_audit_logs" as never, { p_limit: 50 } as never);
   if (auditError) throw new Error("Gagal memuat jejak aktivitas: " + auditError.message);
   const auditRows = (auditData as unknown as { rows: { id: string; actor_name: string; action: string; entity_type: string; entity_id: string; reason: string | null; occurred_at: string }[] }).rows ?? [];
+  const { data: stocktakeReportData, error: stocktakeReportError } = await userDb.rpc(
+    "rpc_admin_stock_report" as never,
+    { p_start: today, p_end: today } as never,
+  );
+  if (stocktakeReportError) throw new Error("Gagal memuat saldo untuk tutup buku: " + stocktakeReportError.message);
+  const stocktakeBalances = ((stocktakeReportData as unknown as {
+    balances?: { location_id: string; product_id: string; stock_condition: string; quantity: number; sku: string; product_name: string; unit_code: string }[];
+  })?.balances ?? []);
   const omzetMonth = Number(summary?.omzet ?? 0);
   const cogsMonth = Number(summary?.cogs ?? 0);
   const grossProfitMonth = Number(summary?.gross_profit ?? omzetMonth - cogsMonth);
@@ -284,6 +293,13 @@ export default async function AdminPage() {
         <section id="laporan">
           <AdminSalesReport today={today}/>
           <AdminStockReport today={today}/>
+          <AdminStocktake
+            products={masterData.products}
+            units={masterData.units}
+            locations={adjustmentLocationsResult.data ?? []}
+            balances={stocktakeBalances}
+            today={today}
+          />
         </section>
         <AdminAuditLog rows={auditRows}/>
         <section className="admin-financial-section">
