@@ -483,3 +483,20 @@ a { color: inherit; text-decoration: none; }
   .transfer-edit-dialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); }
   .transfer-edit-lines .operation-item { grid-template-columns:1fr; }
 }
+
+
+/* Stocktake result alert: persistent until explicitly dismissed */
+.stocktake-alert-backdrop {
+  position:fixed; z-index:160; inset:0; display:grid; place-items:center;
+  padding:18px; background:rgba(12,24,18,.48); backdrop-filter:blur(3px);
+}
+.stocktake-alert-dialog {
+  width:min(100%,460px); display:grid; justify-items:center; gap:12px;
+  padding:25px; border:1px solid var(--line); border-radius:18px;
+  background:#fff; box-shadow:0 24px 70px rgba(0,0,0,.22); text-align:center;
+}
+.stocktake-alert-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:#fff4e5; color:#9a6417; }
+.stocktake-alert-dialog.success .stocktake-alert-icon { background:#eaf7ef; color:#176b3a; }
+.stocktake-alert-dialog h3 { margin:0; font-size:17px; font-weight:850; }
+.stocktake-alert-dialog p { margin:0; color:var(--muted); font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+.stocktake-alert-close { width:100%; margin-top:5px; }
