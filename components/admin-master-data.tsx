@@ -64,7 +64,7 @@ export function AdminMasterData(data: MasterData) {
   }
 
   return (
-    <section className="master-data-section">
+    <section className="master-data-section" id="master-data">
       <div className="section-heading">
         <div><h2 className="brand section-title">Master data</h2><p className="stock-caption">Siapkan barang, satuan, pemasok, armada, driver, dan sales sebelum transaksi.</p></div>
         <span className="section-meta">{data.products.length} produk · {data.vehicles.length} kendaraan · {data.salespeople.length} sales</span>
@@ -92,7 +92,7 @@ export function AdminMasterData(data: MasterData) {
         </section>
 
         <section className="surface master-data-card master-data-wide">
-          <div className="operation-heading"><div className="module-icon"><Boxes size={19}/></div><div><h3>Produk</h3><p>Produk menggunakan satuan dasar. Harga ditetapkan melalui penerimaan barang.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><Boxes size={19}/></div><div><h3>Produk</h3><p>Nama barang, kategori, dan satuan ditentukan di sini. Satuan kemasan tambahan dapat diatur melalui konversi.</p></div></div>
           <form onSubmit={(event) => submit(event, "rpc_admin_create_product", (v) => ({ p_sku: textValue(v, "sku"), p_name: textValue(v, "name"), p_category_id: optionalValue(v, "category_id"), p_base_unit_id: textValue(v, "base_unit_id"), p_description: optionalValue(v, "description") }), "Produk berhasil ditambahkan.")}>
             <div className="master-form-row master-product-fields">
               <label className="field-label">SKU / kode barang<input className="input" name="sku" required placeholder="TEH-001" /></label>
