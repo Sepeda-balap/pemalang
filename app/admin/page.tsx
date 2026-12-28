@@ -277,8 +277,13 @@ export default async function AdminPage() {
           ))}
         </section>
         <nav className="transaction-action-bar" aria-label="Tambah transaksi">
-          <a href="#barang-masuk" className="transaction-action secondary">Barang Masuk</a>
-          <a href="#barang-keluar" className="transaction-action primary">+ Tambah Transaksi Keluar</a>
+          <details className="transaction-add-menu">
+            <summary>+ Tambah Transaksi</summary>
+            <div className="transaction-add-options">
+              <a href="#barang-masuk">Barang Masuk · Penerimaan / Stok Awal</a>
+              <a href="#barang-keluar">Barang Keluar · Penjualan</a>
+            </div>
+          </details>
         </nav>
         <p className="page-footnote">Gudang & Omzet V2 · Zona waktu operasional Asia/Jakarta</p>
       </main>
