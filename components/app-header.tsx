@@ -47,7 +47,7 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
           </button>
         </div>
       </div>
-      {menuOpen && <div className="mobile-menu">Menu modul akan aktif bertahap setelah alur transaksi dan hak akses selesai diuji.</div>}
+      {menuOpen && <div className="mobile-menu">Gunakan menu untuk berpindah antarbagian aplikasi.</div>}
     </header>
   );
 }
