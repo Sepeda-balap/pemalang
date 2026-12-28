@@ -341,3 +341,19 @@ a { color: inherit; text-decoration: none; }
 @media(max-width:560px) {
   .admin-stock-adjustment .adjustment-line { grid-template-columns:1fr; }
 }
+.admin-master-maintenance { margin:32px 0; }
+.maintenance-list { display:grid; gap:10px; }
+.maintenance-item {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+  padding:12px 0;
+  border-top:1px solid var(--line);
+  min-width:0;
+}
+.maintenance-item .field-label { margin:0; }
+.maintenance-item .btn-quiet { grid-column:1 / -1; justify-self:start; }
+@media(max-width:420px) {
+  .maintenance-item { grid-template-columns:1fr; }
+  .maintenance-item .btn-quiet { grid-column:auto; }
+}
