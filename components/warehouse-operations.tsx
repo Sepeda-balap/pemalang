@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowLeftRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Product = { id: string; sku: string; name: string; base_unit_id: string; unit: string };
+type UnitOption = { id: string; code: string; name: string; factor: number };
+type Product = { id: string; sku: string; name: string; base_unit_id: string; unit: string; category_name: string; unit_options: UnitOption[] };
 type Location = { id: string; name: string; location_type: string };
 type PendingTransfer = { id: string; transfer_no: string; destination_name: string; transfer_date: string };
 
@@ -18,10 +19,10 @@ type Props = {
   centralWarehouseId: string;
 };
 
-type ItemDraft = { product_id: string; quantity: string; condition: string };
+type ItemDraft = { product_id: string; unit_id: string; quantity: string; condition: string };
 
 function newItem(): ItemDraft {
-  return { product_id: "", quantity: "1", condition: "good" };
+  return { product_id: "", unit_id: "", quantity: "1", condition: "good" };
 }
 
 export function WarehouseOperations({ products, sourceLocations, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
@@ -63,7 +64,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
         const quantity = Number(item.quantity);
         if (!product) throw new Error("Pilih barang pada setiap baris penerimaan.");
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Jumlah barang harus lebih dari nol.");
-        return { product_id: product.id, unit_id: product.base_unit_id, quantity, condition: item.condition };
+        return { product_id: product.id, unit_id: item.unit_id || product.base_unit_id, quantity, condition: item.condition };
       });
       const { error } = await supabase.rpc("rpc_create_goods_receipt" as never, {
         p_receipt_no: receiptNo.trim(),
@@ -100,7 +101,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
         const quantity = Number(item.quantity);
         if (!product) throw new Error("Pilih barang pada setiap baris transfer.");
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Jumlah barang harus lebih dari nol.");
-        return { product_id: product.id, unit_id: product.base_unit_id, quantity };
+        return { product_id: product.id, unit_id: item.unit_id || product.base_unit_id, quantity };
       });
       const transferType = source.location_type === "central_warehouse"
         ? destination.location_type === "vehicle" ? "warehouse_to_vehicle" : "warehouse_to_salesperson"
@@ -145,9 +146,18 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
   const formRow = (items: ItemDraft[], setter: Dispatch<SetStateAction<ItemDraft[]>>, index: number, key: string) => (
     <div className="operation-item" key={key}>
       <label className="field-label">Barang
-        <select className="input" value={items[index].product_id} onChange={(e) => updateItem(setter, index, { product_id: e.target.value })} required>
+        <select className="input" value={items[index].product_id} onChange={(e) => {
+          const product = productById.get(e.target.value);
+          updateItem(setter, index, { product_id: e.target.value, unit_id: product?.base_unit_id ?? "" });
+        }} required>
           <option value="">Pilih barang</option>
-          {products.map((product) => <option key={product.id} value={product.id}>{product.sku} · {product.name} ({product.unit})</option>)}
+          {products.map((product) => <option key={product.id} value={product.id}>{product.sku} · {product.name} · {product.category_name}</option>)}
+        </select>
+      </label>
+      <label className="field-label">Satuan
+        <select className="input" value={items[index].unit_id || (productById.get(items[index].product_id)?.base_unit_id ?? "")} onChange={(e) => updateItem(setter, index, { unit_id: e.target.value })} required disabled={!items[index].product_id}>
+          <option value="">Pilih satuan</option>
+          {(productById.get(items[index].product_id)?.unit_options ?? []).map((unit) => <option key={unit.id} value={unit.id}>{unit.code} · {unit.name}{unit.factor > 1 ? " (" + unit.factor.toLocaleString("id-ID") + " " + (productById.get(items[index].product_id)?.unit ?? "unit") + ")" : ""}</option>)}
         </select>
       </label>
       <label className="field-label">Jumlah
