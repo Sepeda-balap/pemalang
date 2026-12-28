@@ -34,6 +34,10 @@ const conditionLabels: Record<string, string> = {
   good: "Baik", damaged: "Rusak", reject: "Reject", expired: "Kedaluwarsa",
 };
 
+function formatQuantity(value: number) {
+  return Number(value).toLocaleString("id-ID", { maximumFractionDigits: 6 });
+}
+
 function dateOnly(date: Date) {
   return date.toISOString().slice(0, 10);
 }
@@ -88,8 +92,6 @@ export function AdminStocktake({
         counted_quantity: previous.get(item.product_id + ":" + item.condition) ?? "",
       }));
     });
-    setResult(null);
-    setMessage(null);
   }, [locationId, currentBalances, products]);
 
   function updateLine(index: number, patch: Partial<CountLine>) {
@@ -151,12 +153,12 @@ export function AdminStocktake({
       <form onSubmit={submit}>
         <div className="operation-grid">
           <label className="field-label">Periode
-            <select className="input" value={periodType} onChange={(event) => { setPeriodType(event.target.value); setResult(null); }}>
+            <select className="input" value={periodType} onChange={(event) => { setPeriodType(event.target.value); setResult(null); setMessage(null); }}>
               <option value="daily">Harian</option><option value="weekly">Mingguan</option><option value="monthly">Bulanan</option>
             </select>
           </label>
           <label className="field-label">Lokasi
-            <select className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
+            <select className="input" value={locationId} onChange={(event) => { setLocationId(event.target.value); setResult(null); setMessage(null); }}>
               <option value="">Pilih lokasi</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
@@ -185,7 +187,7 @@ export function AdminStocktake({
                 </select>
               </label>
               <label className="field-label">Stok sistem
-                <span className="input stocktake-system-value">{system ? Number(system.quantity).toLocaleString("id-ID") : "0"} {product ? unitById.get(product.base_unit_id)?.code ?? "" : ""}</span>
+                <span className="input stocktake-system-value">{system ? formatQuantity(system.quantity) : "0"} {product ? unitById.get(product.base_unit_id)?.code ?? "" : ""}</span>
               </label>
               <label className="field-label">Hitung fisik
                 <input className="input" type="number" min="0" step="0.000001" value={line.counted_quantity} onChange={(event) => updateLine(index, { counted_quantity: event.target.value })} placeholder="Wajib dihitung" required/>
@@ -195,17 +197,22 @@ export function AdminStocktake({
           })}
           <button type="button" className="btn-quiet" onClick={addLine}><Plus size={15}/> Tambah barang yang ditemukan secara fisik</button>
         </div>
-        {message && <div className={result?.status === "closed" ? "operation-message success" : "operation-message error"} role="status">
-          {result?.status === "closed" ? <CheckCircle2 size={16}/> : <AlertTriangle size={16}/>} {message}
+        {message && <div className="stocktake-alert-backdrop" role="presentation">
+          <section className={`stocktake-alert-dialog ${result?.status === "closed" ? "success" : "error"}`} role="alertdialog" aria-modal="true" aria-labelledby="stocktake-alert-title" aria-describedby="stocktake-alert-message">
+            <div className="stocktake-alert-icon">{result?.status === "closed" ? <CheckCircle2 size={22}/> : <AlertTriangle size={22}/>}</div>
+            <h3 id="stocktake-alert-title">{result?.status === "closed" ? "Tutup buku berhasil" : "Pemeriksaan stok perlu ditindaklanjuti"}</h3>
+            <p id="stocktake-alert-message">{message}</p>
+            <button type="button" className="btn-primary stocktake-alert-close" onClick={() => setMessage(null)}>Tutup</button>
+          </section>
         </div>}
         {result?.rows?.length ? <div className="stocktake-variance">
           <h3>Rincian perbandingan stok</h3>
           <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Barang</th><th>Kondisi</th><th>Sistem</th><th>Fisik</th><th>Selisih</th></tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={row.product_id + row.condition + index}>
               <td>{row.sku} · {row.product_name}</td><td>{conditionLabels[row.condition] ?? row.condition}</td>
-              <td>{Number(row.system_quantity).toLocaleString("id-ID")} {row.unit_code}</td>
-              <td>{Number(row.counted_quantity).toLocaleString("id-ID")} {row.unit_code}</td>
-              <td className={Number(row.variance) === 0 ? "" : "stocktake-variance-value"}>{Number(row.variance).toLocaleString("id-ID")} {row.unit_code}</td>
+              <td>{formatQuantity(row.system_quantity)} {row.unit_code}</td>
+              <td>{formatQuantity(row.counted_quantity)} {row.unit_code}</td>
+              <td className={Number(row.variance) === 0 ? "" : "stocktake-variance-value"}>{formatQuantity(row.variance)} {row.unit_code}</td>
             </tr>)}</tbody></table></div>
         </div> : null}
         <button className="btn-primary operation-submit" disabled={busy || !range.eligible || !locationId}>
