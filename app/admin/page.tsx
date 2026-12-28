@@ -178,8 +178,6 @@ export default async function AdminPage() {
     unit_id: string;
     quantity: number;
     condition: string;
-    product_id: string;
-    unit_id: string;
     notes: string | null;
   };
   let receiptItems: ReceiptItemRow[] = [];
