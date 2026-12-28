@@ -1,4 +1,3 @@
-import { ShieldCheck } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -50,13 +49,6 @@ export default async function WarehousePage() {
   });
   const destinations = locationsResult.data ?? [];
   const destinationById = new Map(destinations.map((location) => [location.id, location.name]));
-  const pendingTransfers = (transfersResult.data ?? []).filter((transfer) => transfer.status === "dispatched").map((transfer) => ({
-    id: transfer.id,
-    transfer_no: transfer.transfer_no,
-    transfer_date: transfer.transfer_date,
-    destination_name: destinationById.get(transfer.destination_location_id) ?? "Lokasi tujuan",
-  }));
-
   const allStockLocations = centralResult.data
     ? [{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations]
     : [];
@@ -99,15 +91,6 @@ export default async function WarehousePage() {
           </div>
         </div>
         <TransactionList rows={transactionRows}/>
-        <section className="surface info-panel warehouse-access-panel">
-          <div className="warehouse-access-copy">
-            <div className="module-icon"><ShieldCheck size={21}/></div>
-            <div>
-              <h2 className="info-title">Akses Gudang terbatas</h2>
-              <p className="info-copy">Akun Gudang hanya dapat mengelola jenis barang, jumlah, kondisi, dan lokasi. Harga beli, harga jual, HPP, omzet, serta laba tidak tersedia di halaman ini.</p>
-            </div>
-          </div>
-        </section>
         {centralResult.data ? (
           <>
             <section className="surface stock-overview">
@@ -132,7 +115,6 @@ export default async function WarehousePage() {
               products={products}
               sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
               destinations={destinations}
-              pendingTransfers={pendingTransfers}
               today={jakartaDate()}
               centralWarehouseId={centralResult.data.id}
             />
@@ -155,7 +137,7 @@ export default async function WarehousePage() {
             </div>
           </details>
         </nav>
-        <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB. Transaksi akun Gudang dibatasi pada tanggal kalender berjalan.</p>
+        <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB.</p>
       </main>
     </>
   );
