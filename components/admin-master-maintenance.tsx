@@ -31,7 +31,7 @@ export function AdminMasterMaintenance({ sections }: { sections: Section[] }) {
   }
 
   return (
-    <section className="master-data-section admin-master-maintenance">
+    <section className="master-data-section admin-master-maintenance" id="master-maintenance">
       <div className="section-heading">
         <div><h2 className="brand section-title">Pemeliharaan master data</h2><p className="stock-caption">Ubah identitas barang, satuan, kategori, pemasok, kendaraan, driver, dan sales tanpa menghapus histori transaksi.</p></div>
         <span className="section-meta">Admin</span>
