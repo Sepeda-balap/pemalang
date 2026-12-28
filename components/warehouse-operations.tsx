@@ -11,6 +11,7 @@ type PendingTransfer = { id: string; transfer_no: string; destination_name: stri
 
 type Props = {
   products: Product[];
+  sourceLocations: Location[];
   destinations: Location[];
   pendingTransfers: PendingTransfer[];
   today: string;
@@ -23,7 +24,7 @@ function newItem(): ItemDraft {
   return { product_id: "", quantity: "1", condition: "good" };
 }
 
-export function WarehouseOperations({ products, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
+export function WarehouseOperations({ products, sourceLocations, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [receiptNo, setReceiptNo] = useState("");
@@ -31,12 +32,17 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
   const [receiptNotes, setReceiptNotes] = useState("");
   const [transferNo, setTransferNo] = useState("");
   const [destinationId, setDestinationId] = useState("");
+  const [sourceLocationId, setSourceLocationId] = useState(centralWarehouseId);
   const [transferItems, setTransferItems] = useState<ItemDraft[]>([newItem()]);
   const [transferNotes, setTransferNotes] = useState("");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const selectedSource = sourceLocations.find((location) => location.id === sourceLocationId);
+  const availableDestinations = destinations.filter((location) =>
+    location.id !== sourceLocationId && (selectedSource?.location_type !== "vehicle" || location.location_type === "vehicle"),
+  );
 
   function updateItem(
     setter: Dispatch<SetStateAction<ItemDraft[]>>,
@@ -84,8 +90,10 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
     setBusy("transfer");
     setMessage(null);
     try {
-      const destination = destinations.find((item) => item.id === destinationId);
-      if (!destination) throw new Error("Pilih tujuan transfer.");
+      const source = sourceLocations.find((item) => item.id === sourceLocationId);
+      const destination = availableDestinations.find((item) => item.id === destinationId);
+      if (!source) throw new Error("Pilih lokasi sumber transfer.");
+      if (!destination) throw new Error("Pilih tujuan transfer yang sesuai.");
       if (!transferNo.trim()) throw new Error("Nomor transfer wajib diisi.");
       const items = transferItems.map((item) => {
         const product = productById.get(item.product_id);
@@ -94,11 +102,13 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("Jumlah barang harus lebih dari nol.");
         return { product_id: product.id, unit_id: product.base_unit_id, quantity };
       });
-      const transferType = destination.location_type === "vehicle" ? "warehouse_to_vehicle" : "warehouse_to_salesperson";
+      const transferType = source.location_type === "central_warehouse"
+        ? destination.location_type === "vehicle" ? "warehouse_to_vehicle" : "warehouse_to_salesperson"
+        : "vehicle_to_vehicle";
       const { data: transferId, error: createError } = await supabase.rpc("rpc_create_stock_transfer" as never, {
         p_transfer_no: transferNo.trim(),
         p_transfer_type: transferType,
-        p_source: centralWarehouseId,
+        p_source: sourceLocationId,
         p_destination: destinationId,
         p_transfer_date: today,
         p_items: items,
@@ -170,13 +180,18 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
         </section>
 
         <section className="surface operation-card">
-          <div className="operation-heading"><div className="module-icon"><ArrowLeftRight size={20}/></div><div><h2>Transfer stok</h2><p>Kirim stok gudang ke kendaraan atau lokasi sales.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><ArrowLeftRight size={20}/></div><div><h2>Transfer stok</h2><p>Pindahkan stok dari gudang ke kendaraan/lokasi sales atau antar kendaraan.</p></div></div>
           <form onSubmit={submitTransfer}>
             <label className="field-label">Nomor transfer<input className="input" value={transferNo} onChange={(e) => setTransferNo(e.target.value)} placeholder="TR-20261227-001" required /></label>
-            <label className="field-label">Tujuan
+            <label className="field-label">Lokasi sumber
+              <select className="input" value={sourceLocationId} onChange={(e) => { setSourceLocationId(e.target.value); setDestinationId(""); }} required>
+                {sourceLocations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+              </select>
+            </label>
+            <label className="field-label">Lokasi tujuan
               <select className="input" value={destinationId} onChange={(e) => setDestinationId(e.target.value)} required>
                 <option value="">Pilih tujuan</option>
-                {destinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+                {availableDestinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
               </select>
             </label>
             <div className="operation-lines">
@@ -184,7 +199,7 @@ export function WarehouseOperations({ products, destinations, pendingTransfers, 
             </div>
             <button type="button" className="btn-quiet" onClick={() => setTransferItems((current) => [...current, newItem()])}>+ Tambah barang</button>
             <label className="field-label">Catatan (opsional)<textarea className="input operation-textarea" value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} /></label>
-            <button className="btn-primary operation-submit" disabled={busy !== "" || products.length === 0 || destinations.length === 0}>{busy === "transfer" ? <LoaderCircle className="spin" size={17}/> : null} Kirim transfer</button>
+            <button className="btn-primary operation-submit" disabled={busy !== "" || products.length === 0 || sourceLocations.length === 0 || availableDestinations.length === 0>{busy === "transfer" ? <LoaderCircle className="spin" size={17}/> : null} Kirim transfer</button>
           </form>
         </section>
       </div>
