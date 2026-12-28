@@ -30,6 +30,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, t
   const [receiptNotes, setReceiptNotes] = useState("");
   const [transferNo, setTransferNo] = useState("");
   const [destinationId, setDestinationId] = useState("");
+  const [warehouseIssueMethod, setWarehouseIssueMethod] = useState<"vehicle" | "salesperson">("vehicle");
   const [sourceLocationId, setSourceLocationId] = useState(centralWarehouseId);
   const [transferItems, setTransferItems] = useState<ItemDraft[]>([newItem()]);
   const [transferNotes, setTransferNotes] = useState("");
@@ -39,7 +40,11 @@ export function WarehouseOperations({ products, sourceLocations, destinations, t
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const selectedSource = sourceLocations.find((location) => location.id === sourceLocationId);
   const availableDestinations = destinations.filter((location) =>
-    location.id !== sourceLocationId && (selectedSource?.location_type !== "vehicle" || location.location_type === "vehicle"),
+    location.id !== sourceLocationId && (
+      selectedSource?.location_type === "central_warehouse"
+        ? location.location_type === warehouseIssueMethod
+        : selectedSource?.location_type === "vehicle" ? location.location_type === "vehicle" : false
+    ),
   );
 
   function updateItem(
@@ -113,7 +118,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, t
         p_notes: transferNotes.trim() || null,
       } as never);
       if (createError) throw createError;
-      setMessage({ kind: "success", text: "Transfer selesai. Stok langsung tercatat di lokasi tujuan." });
+      setMessage({ kind: "success", text: `Transfer selesai. Stok berhasil dicatat ${destination.location_type === "vehicle" ? "di mobil " : "pada lokasi sales "}${destination.name}. Stok tersebut akan dipakai sebagai sumber saat Admin mencatat penjualan.` });
       setTransferNo("");
       setTransferItems([newItem()]);
       setTransferNotes("");
@@ -172,7 +177,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, t
         </section>
 
         <section className="surface operation-card" id="barang-keluar">
-          <div className="operation-heading"><div className="module-icon"><ArrowLeftRight size={20}/></div><div><h2>Transfer stok</h2><p>Pindahkan stok dari gudang ke kendaraan/lokasi sales atau antar kendaraan.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><ArrowLeftRight size={20}/></div><div><h2>Transfer stok</h2><p>Barang keluar gudang dapat dimuat ke mobil atau diserahkan langsung ke lokasi stok sales. Stok tujuan akan menjadi sumber saat Admin mencatat penjualan.</p></div></div>
           <form onSubmit={submitTransfer}>
             <label className="field-label">Nomor transfer<input className="input" value={transferNo} onChange={(e) => setTransferNo(e.target.value)} placeholder="TR-20261227-001" required /></label>
             <label className="field-label">Lokasi sumber
