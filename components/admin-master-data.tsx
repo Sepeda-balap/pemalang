@@ -59,6 +59,44 @@ export function AdminMasterData(data: MasterData) {
     return textValue(values, key) || null;
   }
 
+  async function submitProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setBusy("rpc_admin_create_product");
+    setMessage(null);
+    try {
+      let baseUnitId = textValue(values, "base_unit_id");
+      const newCode = textValue(values, "new_unit_code");
+      const newName = textValue(values, "new_unit_name");
+      if (newCode || newName) {
+        if (!newCode || !newName) throw new Error("Isi kode dan nama satuan baru secara lengkap.");
+        const { data: unitId, error: unitError } = await supabase.rpc("rpc_admin_create_unit" as never, {
+          p_code: newCode,
+          p_name: newName,
+        } as never);
+        if (unitError) throw unitError;
+        baseUnitId = String(unitId);
+      }
+      if (!baseUnitId) throw new Error("Pilih satuan dasar atau tambahkan satuan baru.");
+      const { error } = await supabase.rpc("rpc_admin_create_product" as never, {
+        p_sku: textValue(values, "sku"),
+        p_name: textValue(values, "name"),
+        p_category_id: optionalValue(values, "category_id"),
+        p_base_unit_id: baseUnitId,
+        p_description: optionalValue(values, "description"),
+      } as never);
+      if (error) throw error;
+      form.reset();
+      setMessage({ kind: "success", text: "Barang dan satuan berhasil disimpan." });
+      router.refresh();
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Barang gagal disimpan." });
+    } finally {
+      setBusy("");
+    }
+  }
+
   function submitButton(rpc: string, label: string) {
     return <button className="btn-primary operation-submit" disabled={busy !== ""}>{busy === rpc ? <LoaderCircle className="spin" size={16}/> : <BadgePlus size={16}/>} {label}</button>;
   }
@@ -93,12 +131,14 @@ export function AdminMasterData(data: MasterData) {
 
         <section className="surface master-data-card master-data-wide">
           <div className="operation-heading"><div className="module-icon"><Boxes size={19}/></div><div><h3>Produk</h3><p>Nama barang, kategori, dan satuan ditentukan di sini. Satuan kemasan tambahan dapat diatur melalui konversi.</p></div></div>
-          <form onSubmit={(event) => submit(event, "rpc_admin_create_product", (v) => ({ p_sku: textValue(v, "sku"), p_name: textValue(v, "name"), p_category_id: optionalValue(v, "category_id"), p_base_unit_id: textValue(v, "base_unit_id"), p_description: optionalValue(v, "description") }), "Produk berhasil ditambahkan.")}>
+          <form onSubmit={submitProduct}>
             <div className="master-form-row master-product-fields">
               <label className="field-label">SKU / kode barang<input className="input" name="sku" required placeholder="TEH-001" /></label>
               <label className="field-label">Nama barang<input className="input" name="name" required placeholder="Teh botol" /></label>
               <label className="field-label">Kategori<select className="input" name="category_id" defaultValue=""><option value="">Tanpa kategori</option>{data.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label className="field-label">Satuan dasar<select className="input" name="base_unit_id" required defaultValue=""><option value="">Pilih satuan</option>{data.units.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+              <label className="field-label">Satuan dasar<select className="input" name="base_unit_id" defaultValue=""><option value="">Pilih satuan yang tersedia</option>{data.units.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+              <label className="field-label">Kode satuan baru (opsional)<input className="input" name="new_unit_code" placeholder="DUS" /></label>
+              <label className="field-label">Nama satuan baru (opsional)<input className="input" name="new_unit_name" placeholder="Dus" /></label>
             </div>
             <label className="field-label">Keterangan (opsional)<input className="input" name="description" /></label>
             {submitButton("rpc_admin_create_product", "Tambah produk")}
