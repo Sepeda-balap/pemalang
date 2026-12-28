@@ -12,6 +12,7 @@ import { AdminSalesEntry } from "@/components/admin-sales-entry";
 import { AdminUserManagement } from "@/components/admin-user-management";
 import { AdminAuditLog } from "@/components/admin-audit-log";
 import { AdminSaleReversal } from "@/components/admin-sale-reversal";
+import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
 
 export const dynamic = "force-dynamic";
 
@@ -104,7 +105,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: true });
 
 
-  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult] = await Promise.all([
+  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult, adjustmentLocationsResult] = await Promise.all([
     db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
@@ -114,6 +115,7 @@ export default async function AdminPage() {
     db.from("salespeople").select("id,salesperson_code,full_name").eq("is_active", true).order("full_name"),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
+    db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["central_warehouse", "vehicle", "salesperson"]).order("name"),
   ]);
   const masterData = {
     categories: categoriesResult.data ?? [],
@@ -192,6 +194,7 @@ export default async function AdminPage() {
         <AdminMasterData {...masterData}/>
         <AdminUserManagement accounts={warehouseAccounts}/>
         <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
+        <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
         <AdminSalesEntry
           products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
           locations={saleLocationsResult.data ?? []}
