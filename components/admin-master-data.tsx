@@ -63,27 +63,16 @@ export function AdminMasterData(data: MasterData) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
-    setBusy("rpc_admin_create_product");
+    setBusy("rpc_admin_create_product_with_unit");
     setMessage(null);
     try {
-      let baseUnitId = textValue(values, "base_unit_id");
-      const newCode = textValue(values, "new_unit_code");
-      const newName = textValue(values, "new_unit_name");
-      if (newCode || newName) {
-        if (!newCode || !newName) throw new Error("Isi kode dan nama satuan baru secara lengkap.");
-        const { data: unitId, error: unitError } = await supabase.rpc("rpc_admin_create_unit" as never, {
-          p_code: newCode,
-          p_name: newName,
-        } as never);
-        if (unitError) throw unitError;
-        baseUnitId = String(unitId);
-      }
-      if (!baseUnitId) throw new Error("Pilih satuan dasar atau tambahkan satuan baru.");
-      const { error } = await supabase.rpc("rpc_admin_create_product" as never, {
+      const { error } = await supabase.rpc("rpc_admin_create_product_with_unit" as never, {
         p_sku: textValue(values, "sku"),
         p_name: textValue(values, "name"),
         p_category_id: optionalValue(values, "category_id"),
-        p_base_unit_id: baseUnitId,
+        p_base_unit_id: optionalValue(values, "base_unit_id"),
+        p_new_unit_code: optionalValue(values, "new_unit_code"),
+        p_new_unit_name: optionalValue(values, "new_unit_name"),
         p_description: optionalValue(values, "description"),
       } as never);
       if (error) throw error;
