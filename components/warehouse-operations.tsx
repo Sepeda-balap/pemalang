@@ -2,19 +2,16 @@
 
 import { useMemo, useState, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, ArrowLeftRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type UnitOption = { id: string; code: string; name: string; factor: number };
 type Product = { id: string; sku: string; name: string; base_unit_id: string; unit: string; category_name: string; unit_options: UnitOption[] };
 type Location = { id: string; name: string; location_type: string };
-type PendingTransfer = { id: string; transfer_no: string; destination_name: string; transfer_date: string };
-
 type Props = {
   products: Product[];
   sourceLocations: Location[];
   destinations: Location[];
-  pendingTransfers: PendingTransfer[];
   today: string;
   centralWarehouseId: string;
 };
@@ -25,7 +22,7 @@ function newItem(): ItemDraft {
   return { product_id: "", unit_id: "", quantity: "1", condition: "good" };
 }
 
-export function WarehouseOperations({ products, sourceLocations, destinations, pendingTransfers, today, centralWarehouseId }: Props) {
+export function WarehouseOperations({ products, sourceLocations, destinations, today, centralWarehouseId }: Props) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [receiptNo, setReceiptNo] = useState("");
@@ -106,7 +103,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
       const transferType = source.location_type === "central_warehouse"
         ? destination.location_type === "vehicle" ? "warehouse_to_vehicle" : "warehouse_to_salesperson"
         : "vehicle_to_vehicle";
-      const { data: transferId, error: createError } = await supabase.rpc("rpc_create_stock_transfer" as never, {
+      const { error: createError } = await supabase.rpc("rpc_create_stock_transfer" as never, {
         p_transfer_no: transferNo.trim(),
         p_transfer_type: transferType,
         p_source: sourceLocationId,
@@ -116,12 +113,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
         p_notes: transferNotes.trim() || null,
       } as never);
       if (createError) throw createError;
-      const { error: dispatchError } = await supabase.rpc("rpc_dispatch_stock_transfer" as never, { p_transfer_id: transferId as string } as never);
-      if (dispatchError) {
-        setMessage({ kind: "error", text: "Transfer tercatat sebagai draft, tetapi belum berhasil dikirim: " + dispatchError.message });
-      } else {
-        setMessage({ kind: "success", text: "Transfer berhasil dikirim dan stok sekarang tercatat dalam perjalanan menuju tujuan." });
-      }
+      setMessage({ kind: "success", text: "Transfer selesai. Stok langsung tercatat di lokasi tujuan." });
       setTransferNo("");
       setTransferItems([newItem()]);
       setTransferNotes("");
@@ -131,16 +123,6 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
     } finally {
       setBusy("");
     }
-  }
-
-  async function receiveTransfer(id: string) {
-    setBusy("receive:" + id);
-    setMessage(null);
-    const { error } = await supabase.rpc("rpc_receive_stock_transfer" as never, { p_transfer_id: id } as never);
-    if (error) setMessage({ kind: "error", text: "Penerimaan transfer gagal: " + error.message });
-    else setMessage({ kind: "success", text: "Transfer diterima. Stok telah masuk ke lokasi tujuan." });
-    setBusy("");
-    router.refresh();
   }
 
   const formRow = (items: ItemDraft[], setter: Dispatch<SetStateAction<ItemDraft[]>>, index: number, key: string) => (
@@ -177,7 +159,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
       {message && <div className={message.kind === "success" ? "operation-message success" : "operation-message error"} role="status">{message.text}</div>}
       <div className="operation-grid">
         <section className="surface operation-card" id="barang-masuk">
-          <div className="operation-heading"><div className="module-icon"><ArrowDownToLine size={20}/></div><div><h2>Penerimaan barang</h2><p>Catat barang dan jumlah. Harga hanya dapat diisi Admin.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><ArrowDownToLine size={20}/></div><div><h2>Penerimaan barang</h2><p>Catat barang, jumlah, dan kondisi.</p></div></div>
           <form onSubmit={submitReceipt}>
             <label className="field-label">Nomor penerimaan<input className="input" value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} placeholder="PB-20261227-001" required /></label>
             <div className="operation-lines">
@@ -214,15 +196,7 @@ export function WarehouseOperations({ products, sourceLocations, destinations, p
         </section>
       </div>
 
-      <section className="surface operation-card pending-transfers">
-        <div className="operation-heading"><div className="module-icon"><CheckCircle2 size={20}/></div><div><h2>Transfer dalam perjalanan</h2><p>Konfirmasi saat barang telah diterima di lokasi tujuan.</p></div></div>
-        {pendingTransfers.length === 0 ? <p className="empty-state">Tidak ada transfer yang menunggu penerimaan.</p> : pendingTransfers.map((transfer) => (
-          <div className="pending-transfer-row" key={transfer.id}>
-            <div><strong>{transfer.transfer_no}</strong><span>{transfer.destination_name} · {transfer.transfer_date}</span></div>
-            <button type="button" className="btn-primary" onClick={() => receiveTransfer(transfer.id)} disabled={busy !== ""}>{busy === "receive:" + transfer.id ? "Memproses..." : "Barang diterima"}</button>
-          </div>
-        ))}
-      </section>
+
     </section>
   );
 }
