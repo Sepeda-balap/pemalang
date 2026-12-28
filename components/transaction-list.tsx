@@ -1,5 +1,7 @@
 "use client";
 
+import { TransferEditButton, type TransferEditRecord } from "@/components/transfer-edit-button";
+
 export type TransactionRow = {
   id: string;
   type: string;
@@ -8,6 +10,12 @@ export type TransactionRow = {
   status: string;
   detail?: string | null;
 };
+
+type ProductOption = {
+  id: string; sku: string; name: string; base_unit_id: string;
+  unit_options: { id: string; code: string; name: string; factor: number }[];
+};
+type LocationOption = { id: string; name: string; location_type: string };
 
 const statusLabels: Record<string, string> = {
   draft: "Draft",
@@ -18,7 +26,24 @@ const statusLabels: Record<string, string> = {
   cancelled: "Dibatalkan",
 };
 
-export function TransactionList({ rows, emptyText = "Belum ada transaksi." }: { rows: TransactionRow[]; emptyText?: string }) {
+export function TransactionList({
+  rows,
+  emptyText = "Belum ada transaksi.",
+  editableTransfers = [],
+  products = [],
+  locations = [],
+  today = "",
+  admin = false,
+}: {
+  rows: TransactionRow[];
+  emptyText?: string;
+  editableTransfers?: TransferEditRecord[];
+  products?: ProductOption[];
+  locations?: LocationOption[];
+  today?: string;
+  admin?: boolean;
+}) {
+  const transferById = new Map(editableTransfers.map((transfer) => [transfer.id, transfer]));
   return (
     <section className="surface transaction-list-section" id="daftar-transaksi">
       <div className="section-heading">
@@ -34,7 +59,18 @@ export function TransactionList({ rows, emptyText = "Belum ada transaksi." }: { 
                 <strong>{row.number}</strong>
                 <small>{row.date}{row.detail ? " · " + row.detail : ""}</small>
               </div>
-              <span className={"transaction-status status-" + row.status}>{statusLabels[row.status] ?? row.status}</span>
+              <div className="transaction-row-actions">
+                <span className={"transaction-status status-" + row.status}>{statusLabels[row.status] ?? row.status}</span>
+                {row.type === "Transfer stok" && transferById.has(row.id) && (
+                  <TransferEditButton
+                    transfer={transferById.get(row.id)!}
+                    products={products}
+                    locations={locations}
+                    today={today}
+                    admin={admin}
+                  />
+                )}
+              </div>
             </article>
           ))}
         </div>
