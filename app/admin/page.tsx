@@ -207,7 +207,7 @@ export default async function AdminPage() {
           </div>
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
-        <AdminReceiptPricing receipts={pendingReceipts}/>
+        <div id="barang-masuk"><AdminReceiptPricing receipts={pendingReceipts}/>
         <div id="master-data"><AdminMasterData {...masterData}/></div>
         <div id="master-maintenance"><AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -219,7 +219,7 @@ export default async function AdminPage() {
           { kind: "salesperson", title: "Sales", items: masterData.salespeople.map((item) => ({ id: item.id, code: item.salesperson_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode sales" }, { key: "name", label: "Nama sales" }, { key: "phone", label: "Telepon" }] },
         ]}/></div>
         <div id="pengguna"><AdminUserManagement accounts={warehouseAccounts}/></div>
-        <div id="barang-masuk"><AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/></div>
+        <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/></div>
         <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
         <div id="barang-keluar"><AdminSalesEntry
           products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
