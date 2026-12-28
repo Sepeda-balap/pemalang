@@ -132,7 +132,7 @@ export default async function WarehousePage() {
               )}
             </section>
             <div id="input-transaksi">
-            <FloatingWorkspace title="Input Transaksi Gudang" buttonLabel="Input Transaksi">
+            <FloatingWorkspace title="Input Transaksi Gudang" buttonLabel="Input Transaksi" workspaceId="input-transaksi">
               <WarehouseOperations
                 products={products}
                 sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
