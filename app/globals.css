@@ -448,3 +448,18 @@ a { color: inherit; text-decoration: none; }
   #master-data .floating-workspace-trigger { bottom:76px; }
   #input-transaksi .floating-workspace-trigger { bottom:14px; }
 }
+
+
+.transaction-row-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.transaction-edit-button { min-height:30px; padding:6px 9px; font-size:11px; }
+.transfer-edit-backdrop { z-index:110; }
+.transfer-edit-dialog { width:min(920px, calc(100vw - 28px)); max-height:min(90vh, 900px); }
+.transfer-edit-form { display:grid; gap:14px; }
+.transfer-edit-lines { display:grid; gap:10px; }
+.transfer-edit-lines .operation-item { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media(max-width:680px) {
+  .transaction-row { align-items:flex-start; }
+  .transaction-row-actions { flex-direction:column; align-items:flex-end; }
+  .transfer-edit-dialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); }
+  .transfer-edit-lines .operation-item { grid-template-columns:1fr; }
+}
