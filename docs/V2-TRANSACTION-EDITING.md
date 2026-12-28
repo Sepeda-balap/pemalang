@@ -32,6 +32,8 @@
 - Retur baik diubah menjadi rusak dalam transaksi `BEGIN ... ROLLBACK`: saldo kondisi, HPP, dan audit diperiksa.
 - Retur rusak diubah menjadi baik dalam transaksi rollback: saldo sellable dan non-sellable kembali ke baseline.
 - Gudang ditolak ketika mencoba mengedit retur bertanggal lampau.
+- Admin dapat mengubah tanggal retur ke tanggal lampau.
+- Jika stok tujuan tidak cukup untuk membalik retur, edit ditolak.
 - Aktivitas HPP lanjutan untuk SKU terkait memblokir edit retur.
 - Hak EXECUTE RPC: authenticated = true; anon = false; PUBLIC = false.
 - Seluruh transaksi uji dibatalkan dengan rollback; tidak ada data uji yang dipertahankan.
