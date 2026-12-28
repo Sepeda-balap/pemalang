@@ -3,6 +3,7 @@
 import { TransferEditButton, type TransferEditRecord } from "@/components/transfer-edit-button";
 import { ReceiptEditButton, type ReceiptEditRecord } from "@/components/receipt-edit-button";
 import { ReturnEditButton, type ReturnEditRecord } from "@/components/return-edit-button";
+import { SaleEditButton, type SaleEditRecord } from "@/components/sale-edit-button";
 
 export type TransactionRow = {
   id: string;
@@ -36,9 +37,11 @@ export function TransactionList({
   editableTransfers = [],
   editableReceipts = [],
   editableReturns = [],
+  editableSales = [],
   products = [],
   locations = [],
   suppliers = [],
+  salespeople = [],
   today = "",
   admin = false,
 }: {
@@ -47,15 +50,18 @@ export function TransactionList({
   editableTransfers?: TransferEditRecord[];
   editableReceipts?: ReceiptEditRecord[];
   editableReturns?: ReturnEditRecord[];
+  editableSales?: SaleEditRecord[];
   products?: ProductOption[];
   locations?: LocationOption[];
   suppliers?: SupplierOption[];
+  salespeople?: { id: string; full_name: string }[];
   today?: string;
   admin?: boolean;
 }) {
   const transferById = new Map(editableTransfers.map((transfer) => [transfer.id, transfer]));
   const receiptById = new Map(editableReceipts.map((receipt) => [receipt.id, receipt]));
   const returnById = new Map(editableReturns.map((item) => [item.id, item]));
+  const saleById = new Map(editableSales.map((item) => [item.id, item]));
   return (
     <section className="surface transaction-list-section" id="daftar-transaksi">
       <div className="section-heading">
@@ -90,6 +96,9 @@ export function TransactionList({
                     today={today}
                     admin={admin}
                   />
+                )}
+                {row.type === "Penjualan" && admin && saleById.has(row.id) && (
+                  <SaleEditButton sale={saleById.get(row.id)!} products={products} locations={locations} salespeople={salespeople} today={today}/>
                 )}
                 {row.type === "Retur" && returnById.has(row.id) && (
                   <ReturnEditButton
