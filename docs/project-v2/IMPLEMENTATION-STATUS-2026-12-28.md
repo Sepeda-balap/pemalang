@@ -36,8 +36,9 @@ Penyelesaian modul diarahkan ke satu alur bisnis terpadu, bukan pengujian modul 
 9. `20261228162000_v2_match_salesperson_location.sql`
 10. `20261228170000_v2_fk_supporting_indexes.sql`
 11. `20261228180000_v2_admin_event_audit.sql`
+12. `20261228181000_v2_validate_admin_audit_event.sql`
 
-Jumlah migrasi yang tercatat pada database: 20.
+Jumlah migrasi yang tercatat pada database: 21.
 
 ## Hasil pengujian yang sudah dilakukan
 
