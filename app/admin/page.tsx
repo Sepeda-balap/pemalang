@@ -203,7 +203,7 @@ export default async function AdminPage() {
         </section>
         <div className="section-heading admin-module-heading">
           <h2 className="brand section-title">Modul aplikasi</h2>
-          <span className="section-meta">Fitur aktif bertahap</span>
+          <span className="section-meta">Modul yang tersedia</span>
         </div>
         <section className="dashboard-grid">
           {modules.map(({ title, description, icon: Icon }) => (
@@ -211,7 +211,7 @@ export default async function AdminPage() {
               <div className="module-icon"><Icon size={20}/></div>
               <h3 className="module-title">{title}</h3>
               <p className="module-description">{description}</p>
-              <p className="module-state">Tahap implementasi berikutnya</p>
+              <p className="module-state">Tersedia pada halaman Admin</p>
             </article>
           ))}
         </section>
