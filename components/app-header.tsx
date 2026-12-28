@@ -47,7 +47,7 @@ export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
           {showAdminMenu && <details className="header-master-menu">
             <summary>Master Data <ChevronDown size={14}/></summary>
             <div className="header-master-dropdown">
-              <a href="#master-data">Buka Master Data</a>
+              <a href="#master-data" onClick={() => openWorkspace("master-data")}>Buka Master Data</a>
               <a href="#pengguna">Akun Gudang</a>
             </div>
           </details>}
