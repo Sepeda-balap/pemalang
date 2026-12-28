@@ -74,3 +74,10 @@ Seluruh perubahan data pada pengujian regresi di-rollback; data operasional dan 
 - Uji role Gudang tidak dapat menjalankan RPC tutup buku.
 - Uji layout mobile untuk daftar hitung fisik dan tabel selisih.
 - Periode yang belum selesai tidak boleh dianggap tutup buku.
+
+
+## Perbaikan validasi tampilan dan notifikasi hasil
+
+- Kuantitas sistem, fisik, dan selisih ditampilkan sampai 6 angka desimal agar selisih pada presisi satuan dasar tidak tersamarkan oleh pembulatan tampilan.
+- Pesan hasil pemeriksaan ditampilkan sebagai dialog yang tidak hilang otomatis. Dialog hanya ditutup setelah Admin menekan tombol **Tutup**.
+- Refresh data setelah RPC berhasil tidak lagi menghapus hasil pemeriksaan atau pesan yang sedang ditampilkan.
