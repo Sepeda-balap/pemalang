@@ -195,8 +195,8 @@ export default async function AdminPage() {
         <div className="page-heading">
           <div>
             <p className="eyebrow">Ringkasan operasional</p>
-            <h1 className="brand page-title">Transaksi Admin</h1>
-            <p className="page-description">Pantau dan kelola seluruh pergerakan stok serta penjualan.</p>
+            <h1 className="brand page-title">Dashboard Admin</h1>
+            <p className="page-description">Ringkasan stok, transaksi, dan omzet operasional.</p>
           </div>
         </div>
         <TransactionList rows={transactionRows}/>
@@ -207,8 +207,9 @@ export default async function AdminPage() {
           </div>
           <div className="info-status"><small>Menunggu harga</small>{pendingReceipts.length} penerimaan</div>
         </section>
-        <AdminMasterData {...masterData}/>
-        <AdminMasterMaintenance sections={[
+        <FloatingWorkspace title="Master Data" buttonLabel="Master Data" >
+          <AdminMasterData {...masterData}/>
+          <AdminMasterMaintenance sections={[
           { kind: "category", title: "Kategori", items: masterData.categories.map((item) => ({ id: item.id, name: item.name, description: item.description })), fields: [{ key: "name", label: "Nama kategori" }, { key: "description", label: "Keterangan", multiline: true }] },
           { kind: "unit", title: "Satuan", items: masterData.units.map((item) => ({ id: item.id, code: item.code, name: item.name })), fields: [{ key: "code", label: "Kode satuan" }, { key: "name", label: "Nama satuan" }] },
           { kind: "product", title: "Barang", items: masterData.products.map((item) => ({ id: item.id, sku: item.sku, name: item.name, description: item.description })), fields: [{ key: "sku", label: "SKU" }, { key: "name", label: "Nama barang" }, { key: "description", label: "Keterangan", multiline: true }] },
@@ -216,9 +217,11 @@ export default async function AdminPage() {
           { kind: "vehicle", title: "Kendaraan", items: masterData.vehicles.map((item) => ({ id: item.id, code: item.vehicle_code, name: item.name, license_plate: item.license_plate, notes: item.notes })), fields: [{ key: "code", label: "Kode kendaraan" }, { key: "name", label: "Nama kendaraan" }, { key: "license_plate", label: "Nomor polisi" }, { key: "notes", label: "Catatan", multiline: true }] },
           { kind: "driver", title: "Driver", items: masterData.drivers.map((item) => ({ id: item.id, code: item.driver_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode driver" }, { key: "name", label: "Nama driver" }, { key: "phone", label: "Telepon" }] },
           { kind: "salesperson", title: "Sales", items: masterData.salespeople.map((item) => ({ id: item.id, code: item.salesperson_code, name: item.full_name, phone: item.phone })), fields: [{ key: "code", label: "Kode sales" }, { key: "name", label: "Nama sales" }, { key: "phone", label: "Telepon" }] },
-        ]}/>
-        <div id="pengguna"><AdminUserManagement accounts={warehouseAccounts}/></div>
-        <FloatingWorkspace title="Transaksi Admin">
+          ]}/>
+          <div id="pengguna"><AdminUserManagement accounts={warehouseAccounts}/></div>
+        </FloatingWorkspace>
+        <div id="input-transaksi">
+        <FloatingWorkspace title="Input Transaksi Admin" buttonLabel="Input Transaksi">
           <AdminReceiptPricing receipts={pendingReceipts}/>
           <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
           <AdminStockAdjustment products={masterData.products} units={masterData.units} locations={adjustmentLocationsResult.data ?? []} today={today}/>
@@ -230,6 +233,7 @@ export default async function AdminPage() {
           />
           <AdminSaleReversal/>
         </FloatingWorkspace>
+        </div>
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
         <AdminAuditLog rows={auditRows}/>
