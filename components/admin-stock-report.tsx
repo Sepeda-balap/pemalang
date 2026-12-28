@@ -161,6 +161,10 @@ export function AdminStockReport({ today }: Props) {
   }, [supabase]);
 
   useEffect(() => {
+    setLocationPage(1);
+    setBalancePage(1);
+    setVehiclePage(1);
+    setMovementPage(1);
     void loadReport(startDate, endDate);
   }, [loadReport, startDate, endDate]);
 
