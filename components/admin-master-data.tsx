@@ -12,6 +12,7 @@ type Vehicle = { id: string; vehicle_code: string; name: string; license_plate: 
 type Driver = { id: string; driver_code: string | null; full_name: string };
 type MasterData = {
   categories: Category[];
+  conversions: { id: string; product_id: string; unit_id: string; factor_to_base: number }[];
   units: Unit[];
   products: Product[];
   suppliers: { id: string; supplier_code: string | null; name: string }[];
@@ -102,6 +103,25 @@ export function AdminMasterData(data: MasterData) {
             <label className="field-label">Keterangan (opsional)<input className="input" name="description" /></label>
             {submitButton("rpc_admin_create_product", "Tambah produk")}
           </form>
+        </section>
+
+        <section className="surface master-data-card master-data-wide">
+          <div className="operation-heading"><div className="module-icon"><Ruler size={19}/></div><div><h3>Konversi satuan produk</h3><p>Atur berapa satuan dasar dalam satu kemasan, misalnya 1 dus = 24 pcs.</p></div></div>
+          <form onSubmit={(event) => submit(event, "rpc_admin_set_product_unit_conversion", (v) => ({ p_product_id: textValue(v, "product_id"), p_unit_id: textValue(v, "unit_id"), p_factor_to_base: Number(textValue(v, "factor")) }), "Konversi satuan berhasil disimpan.")}>
+            <div className="master-form-row">
+              <label className="field-label">Produk<select className="input" name="product_id" required defaultValue=""><option value="">Pilih produk</option>{data.products.map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.name}</option>)}</select></label>
+              <label className="field-label">Satuan kemasan<select className="input" name="unit_id" required defaultValue=""><option value="">Pilih satuan selain satuan dasar</option>{data.units.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+              <label className="field-label">Faktor ke satuan dasar<input className="input" name="factor" type="number" min="0.000001" step="0.000001" required placeholder="24" /></label>
+            </div>
+            {submitButton("rpc_admin_set_product_unit_conversion", "Simpan konversi")}
+          </form>
+          <div className="master-list">
+            {data.conversions.length === 0 ? <p className="empty-state">Belum ada konversi satuan produk.</p> : data.conversions.map((item) => {
+              const product = data.products.find((entry) => entry.id === item.product_id);
+              const unit = data.units.find((entry) => entry.id === item.unit_id);
+              return <div className="master-list-row" key={item.id}><span><strong>{product?.sku ?? "Produk"} · {product?.name ?? "Tidak ditemukan"}</strong><small>{unit?.code ?? "Satuan"} → satuan dasar</small></span><strong>{Number(item.factor_to_base).toLocaleString("id-ID")}</strong></div>;
+            })}
+          </div>
         </section>
 
         <section className="surface master-data-card">
