@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { WarehouseOperations } from "@/components/warehouse-operations";
 import { WarehouseSalesReturns } from "@/components/warehouse-sales-returns";
 import { TransactionList } from "@/components/transaction-list";
+import { FloatingWorkspace } from "@/components/floating-workspace";
 
 export const dynamic = "force-dynamic";
 
@@ -111,32 +112,26 @@ export default async function WarehousePage() {
                 </div>
               )}
             </section>
-            <WarehouseOperations
-              products={products}
-              sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
-              destinations={destinations}
-              today={jakartaDate()}
-              centralWarehouseId={centralResult.data.id}
-            />
-            <WarehouseSalesReturns
-              products={products}
-              locations={destinations}
-              today={jakartaDate()}
-              centralWarehouseId={centralResult.data.id}
-            />
+            <FloatingWorkspace title="Transaksi Gudang">
+              <WarehouseOperations
+                products={products}
+                sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
+                destinations={destinations}
+                today={jakartaDate()}
+                centralWarehouseId={centralResult.data.id}
+              />
+              <WarehouseSalesReturns
+                products={products}
+                locations={destinations}
+                today={jakartaDate()}
+                centralWarehouseId={centralResult.data.id}
+              />
+            </FloatingWorkspace>
           </>
         ) : (
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
         )}
-        <nav className="transaction-action-bar" aria-label="Tambah transaksi">
-          <details className="transaction-add-menu">
-            <summary>+ Tambah Transaksi</summary>
-            <div className="transaction-add-options">
-              <a href="#barang-masuk">Barang Masuk · Penerimaan</a>
-              <a href="#barang-keluar">Barang Keluar · Transfer Stok</a>
-            </div>
-          </details>
-        </nav>
+
         <p className="page-footnote">Tanggal transaksi menggunakan zona waktu WIB.</p>
       </main>
     </>
