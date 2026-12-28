@@ -74,11 +74,24 @@ export function AdminStocktake({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [variancePage, setVariancePage] = useState(0);
+  const [varianceSearch, setVarianceSearch] = useState("");
+  const [varianceCondition, setVarianceCondition] = useState("all");
   const variancePageSize = 10;
   const range = periodRange(periodType, today);
   const productById = useMemo(() => new Map(products.map((item) => [item.id, item])), [products]);
   const unitById = useMemo(() => new Map(units.map((item) => [item.id, item])), [units]);
   const currentBalances = useMemo(() => balances.filter((item) => item.location_id === locationId && Number(item.quantity) !== 0), [balances, locationId]);
+  const filteredVarianceRows = useMemo(() => {
+    if (!result) return [];
+    const query = varianceSearch.trim().toLocaleLowerCase("id-ID");
+    return result.rows.filter((row) => {
+      const matchesCondition = varianceCondition === "all" || row.condition === varianceCondition;
+      const searchable = `${row.sku} ${row.product_name}`.toLocaleLowerCase("id-ID");
+      return matchesCondition && (!query || searchable.includes(query));
+    });
+  }, [result, varianceSearch, varianceCondition]);
+  const variancePageCount = Math.max(1, Math.ceil(filteredVarianceRows.length / variancePageSize));
+  const visibleVarianceRows = filteredVarianceRows.slice(variancePage * variancePageSize, (variancePage + 1) * variancePageSize);
 
   useEffect(() => {
     setLines((current) => {
@@ -135,6 +148,8 @@ export function AdminStocktake({
       const payload = data as unknown as StocktakeResult;
       setResult(payload);
       setVariancePage(0);
+      setVarianceSearch("");
+      setVarianceCondition("all");
       if (payload.status === "closed") {
         setMessage("Tutup buku berhasil. Seluruh stok fisik sama dengan saldo sistem; periode kini terkunci.");
       } else {
@@ -211,20 +226,35 @@ export function AdminStocktake({
         </div>}
         {result?.rows?.length ? <div className="stocktake-variance">
           <div className="section-heading">
-            <div><h3>Rincian perbandingan stok</h3><p className="stock-caption">Menampilkan maksimal 10 baris per halaman dari {result.rows.length} baris hasil pemeriksaan.</p></div>
-            <span className="section-meta">{Math.min(variancePage * variancePageSize + 1, result.rows.length)}–{Math.min((variancePage + 1) * variancePageSize, result.rows.length)} dari {result.rows.length}</span>
+            <div><h3>Rincian perbandingan stok</h3><p className="stock-caption">Gunakan pencarian dan filter kondisi. Maksimal 10 baris ditampilkan per halaman.</p></div>
+            <span className="section-meta">{filteredVarianceRows.length === 0 ? "0" : `${variancePage * variancePageSize + 1}–${Math.min((variancePage + 1) * variancePageSize, filteredVarianceRows.length)}`} dari {filteredVarianceRows.length} data</span>
+          </div>
+          <div className="stocktake-filter-bar">
+            <label className="field-label">Cari barang
+              <input type="search" value={varianceSearch} onChange={(event) => { setVarianceSearch(event.target.value); setVariancePage(0); }} placeholder="Cari SKU atau nama barang"/>
+            </label>
+            <label className="field-label">Filter kondisi
+              <select value={varianceCondition} onChange={(event) => { setVarianceCondition(event.target.value); setVariancePage(0); }}>
+                <option value="all">Semua kondisi</option>
+                <option value="good">Baik</option>
+                <option value="damaged">Rusak</option>
+                <option value="reject">Reject</option>
+                <option value="expired">Kedaluwarsa</option>
+              </select>
+            </label>
           </div>
           <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Barang</th><th>Kondisi</th><th>Sistem</th><th>Fisik</th><th>Selisih</th></tr></thead>
-            <tbody>{result.rows.slice(variancePage * variancePageSize, (variancePage + 1) * variancePageSize).map((row, index) => <tr key={row.product_id + row.condition + (variancePage * variancePageSize + index)}>
+            <tbody>{visibleVarianceRows.map((row) => <tr key={row.product_id + row.condition}>
               <td>{row.sku} · {row.product_name}</td><td>{conditionLabels[row.condition] ?? row.condition}</td>
               <td>{formatQuantity(row.system_quantity)} {row.unit_code}</td>
               <td>{formatQuantity(row.counted_quantity)} {row.unit_code}</td>
               <td className={Number(row.variance) === 0 ? "" : "stocktake-variance-value"}>{formatQuantity(row.variance)} {row.unit_code}</td>
-            </tr>)}</tbody></table></div>
-          {result.rows.length > variancePageSize && <div className="stocktake-pagination">
+            </tr>)}
+            {visibleVarianceRows.length === 0 && <tr><td colSpan={5} className="report-empty">Tidak ada data yang sesuai dengan filter.</td></tr>}</tbody></table></div>
+          {filteredVarianceRows.length > variancePageSize && <div className="stocktake-pagination">
             <button type="button" className="btn-quiet" disabled={variancePage === 0} onClick={() => setVariancePage((page) => Math.max(0, page - 1))}>Sebelumnya</button>
-            <span className="section-meta">Halaman {variancePage + 1} dari {Math.ceil(result.rows.length / variancePageSize)}</span>
-            <button type="button" className="btn-quiet" disabled={(variancePage + 1) * variancePageSize >= result.rows.length} onClick={() => setVariancePage((page) => page + 1)}>Berikutnya</button>
+            <span className="section-meta">Halaman {variancePage + 1} dari {variancePageCount}</span>
+            <button type="button" className="btn-quiet" disabled={variancePage + 1 >= variancePageCount} onClick={() => setVariancePage((page) => Math.min(variancePageCount - 1, page + 1))}>Berikutnya</button>
           </div>}
         </div> : null}
         <button className="btn-primary operation-submit" disabled={busy || !range.eligible || !locationId}>
