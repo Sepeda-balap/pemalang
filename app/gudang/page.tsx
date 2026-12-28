@@ -28,7 +28,7 @@ export default async function WarehousePage() {
     db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("stock_locations").select("id").eq("is_active", true).eq("location_type", "central_warehouse").maybeSingle(),
-    db.from("stock_transfers").select("id,transfer_no,transfer_date,status,destination_location_id").order("created_at", { ascending: false }).limit(30),
+    db.from("stock_transfers").select("id,transfer_no,transfer_type,source_location_id,destination_location_id,transfer_date,notes,status,stock_transfer_items(id,product_id,unit_id,quantity)").order("created_at", { ascending: false }).limit(30),
     db.from("goods_receipts").select("id,receipt_no,receipt_date,status").order("receipt_date", { ascending: false }).limit(30),
     db.from("stock_returns").select("id,return_no,return_date,status").order("return_date", { ascending: false }).limit(30),
   ]);
@@ -66,6 +66,19 @@ export default async function WarehousePage() {
     else current.nonSellable += Number(movement.quantity_delta_base);
     stockByLocationProduct.set(key, current);
   }
+  const editableTransfers = (transfersResult.data ?? []).map((row) => ({
+    id: row.id,
+    transfer_no: row.transfer_no,
+    transfer_type: row.transfer_type,
+    source_location_id: row.source_location_id,
+    destination_location_id: row.destination_location_id,
+    transfer_date: row.transfer_date,
+    notes: row.notes,
+    status: row.status,
+    items: (row.stock_transfer_items ?? []).map((item) => ({
+      id: item.id, product_id: item.product_id, unit_id: item.unit_id, quantity: Number(item.quantity),
+    })),
+  }));
   const transactionRows = [
     ...(receiptsHistoryResult.data ?? []).map((row) => ({ id: row.id, type: "Barang masuk", number: row.receipt_no, date: row.receipt_date, status: row.status, detail: "Penerimaan" })),
     ...(transfersResult.data ?? []).map((row) => ({ id: row.id, type: "Transfer stok", number: row.transfer_no, date: row.transfer_date, status: row.status, detail: destinationById.get(row.destination_location_id) ?? "Perpindahan lokasi" })),
@@ -91,7 +104,13 @@ export default async function WarehousePage() {
             <p className="page-description">Pantau total persediaan dan aktivitas stok.</p>
           </div>
         </div>
-        <TransactionList rows={transactionRows}/>
+        <TransactionList
+          rows={transactionRows}
+          editableTransfers={editableTransfers}
+          products={products}
+          locations={centralResult.data ? [{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations] : destinations}
+          today={jakartaDate()}
+        />
         {centralResult.data ? (
           <>
             <section className="surface stock-overview">
