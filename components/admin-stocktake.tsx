@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ClipboardCheck, Plus, Trash2, LoaderCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Product = { id: string; sku: string; name: string; base_unit_id: string };
+type Product = { id: string; sku: string; name: string; base_unit_id: string; is_active: boolean };
 type Unit = { id: string; code: string; name: string };
 type Location = { id: string; name: string; location_type: string };
 type Balance = {
@@ -78,7 +78,7 @@ export function AdminStocktake({
     setLines((current) => {
       const previous = new Map(current.map((line) => [line.product_id + ":" + line.condition, line.counted_quantity]));
       const requiredLines = [
-        ...products.map((product) => ({ product_id: product.id, condition: "good" })),
+        ...products.filter((product) => product.is_active || currentBalances.some((item) => item.product_id === product.id)).map((product) => ({ product_id: product.id, condition: "good" })),
         ...currentBalances.filter((item) => item.stock_condition !== "good").map((item) => ({
           product_id: item.product_id, condition: item.stock_condition,
         })),
@@ -176,7 +176,7 @@ export function AdminStocktake({
             return <div className="operation-item stocktake-line" key={index}>
               <label className="field-label">Barang
                 <select className="input" value={line.product_id} onChange={(event) => updateLine(index, { product_id: event.target.value })} required>
-                  <option value="">Pilih barang</option>{products.map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.name}</option>)}
+                  <option value="">Pilih barang</option>{products.filter((item) => item.is_active || currentBalances.some((balance) => balance.product_id === item.id)).map((item) => <option key={item.id} value={item.id}>{item.sku} · {item.name}{item.is_active ? "" : " · Nonaktif (masih ada stok)"}</option>)}
                 </select>
               </label>
               <label className="field-label">Kondisi
