@@ -15,6 +15,7 @@ import { AdminSaleReversal } from "@/components/admin-sale-reversal";
 import { AdminStockAdjustment } from "@/components/admin-stock-adjustment";
 import { AdminMasterMaintenance } from "@/components/admin-master-maintenance";
 import { TransactionList } from "@/components/transaction-list";
+import type { SaleEditRecord } from "@/components/sale-edit-button";
 import { FloatingWorkspace } from "@/components/floating-workspace";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +101,9 @@ export default async function AdminPage() {
   const grossProfitMonth = Number(summary?.gross_profit ?? omzetMonth - cogsMonth);
   const recentSales = summary?.recent_sales ?? [];
   const transactionCount = Number(summary?.transaction_count ?? 0);
+  const { data: editableSalesData, error: editableSalesError } = await userDb.rpc("rpc_admin_editable_sales" as never, { p_limit: 50 } as never);
+  if (editableSalesError) throw new Error("Gagal memuat transaksi untuk editor penjualan: " + editableSalesError.message);
+  const editableSales = ((editableSalesData as unknown as { rows: SaleEditRecord[] })?.rows ?? []);
 
   const [receiptHistoryResult, transferHistoryResult, returnHistoryResult, openingHistoryResult] = await Promise.all([
     db.from("goods_receipts").select("id,receipt_no,receipt_date,status,supplier_id,notes").order("receipt_date", { ascending: false }).limit(30),
@@ -240,7 +244,7 @@ export default async function AdminPage() {
             <p className="page-description">Ringkasan stok, transaksi, dan omzet operasional.</p>
           </div>
         </div>
-        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} editableReceipts={pendingReceipts} editableReturns={editableReturns} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} suppliers={masterData.suppliers} today={today} admin/>
+        <TransactionList rows={transactionRows} editableTransfers={editableTransfers} editableReceipts={pendingReceipts} editableReturns={editableReturns} editableSales={editableSales} products={transferProducts} locations={adjustmentLocationsResult.data ?? []} suppliers={masterData.suppliers} salespeople={masterData.salespeople} today={today} admin/>
         <section className="surface info-panel">
           <div>
             <h2 className="info-title">Alur penerimaan barang</h2>
