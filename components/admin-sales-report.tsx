@@ -101,6 +101,7 @@ export function AdminSalesReport({ today }: Props) {
   }, [supabase]);
 
   useEffect(() => {
+    setPage(1);
     void loadReport(startDate, endDate);
   }, [loadReport, startDate, endDate]);
 
