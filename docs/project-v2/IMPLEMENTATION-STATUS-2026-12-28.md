@@ -55,6 +55,7 @@ Jumlah migrasi yang tercatat pada database: 20.
 - Penyesuaian keluar yang melebihi saldo lokasi ditolak.
 - Transfer Gudang Pusat → Kendaraan 1 → Kendaraan 2 berhasil, tanpa saldo negatif.
 - Fungsi audit Admin dapat membaca feed; reversal memunculkan alasan koreksi di audit log.
+- Simulasi role Gudang dalam transaksi rollback ditolak saat mencoba posting penjualan, reversal, penyesuaian stok, membaca/menulis audit Admin; hak SELECT langsung ke harga jual, saldo HPP, dan tabel sales privat tidak tersedia.
 
 ### Integritas data setelah seluruh uji rollback
 - Gudang Pusat: 110 PCS-UJI baik, 5 PCS-UJI rusak.
