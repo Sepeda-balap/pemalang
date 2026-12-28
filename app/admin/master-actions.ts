@@ -51,7 +51,7 @@ export async function updateMasterRecord(formData: FormData): Promise<Result> {
       const vehicle_code = val(formData, "code");
       const name = val(formData, "name");
       if (!vehicle_code || !name) return { ok: false, message: "Kode dan nama kendaraan wajib diisi." };
-      const result = await db.from("vehicles").update({ vehicle_code: vehicle_code.toUpperCase(), name, license_plate: val(formData, "license_plate") || null, notes: val(formData, "notes") || null }).eq("id", id);
+      const result = await db.from("vehicles").update({ vehicle_code: vehicle_code.toUpperCase(), name, license_plate: val(formData, "license_plate"), notes: val(formData, "notes") }).eq("id", id);
       error = result.error;
       if (!error) {
         const locationResult = await db.from("stock_locations").update({ name }).eq("vehicle_id", id);
