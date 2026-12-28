@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Props = { name: string; roleLabel: string };
+type Props = { name: string; roleLabel: string; showAdminMenu?: boolean };
 
-export function AppHeader({ name, roleLabel }: Props) {
+export function AppHeader({ name, roleLabel, showAdminMenu = false }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,6 +33,14 @@ export function AppHeader({ name, roleLabel }: Props) {
           </div>
         </div>
         <div className="header-actions">
+          {showAdminMenu && <details className="header-master-menu">
+            <summary>Master Data <ChevronDown size={14}/></summary>
+            <div className="header-master-dropdown">
+              <a href="#master-data">Tambah Master Data</a>
+              <a href="#master-maintenance">Kelola Master Data</a>
+              <a href="#pengguna">Akun Gudang</a>
+            </div>
+          </details>}
           <div className="header-user">{name}<small>Akun aktif</small></div>
           <button type="button" onClick={signOut} disabled={busy} className="btn-quiet">
             <LogOut size={16}/><span>{busy ? "Keluar..." : "Keluar"}</span>
