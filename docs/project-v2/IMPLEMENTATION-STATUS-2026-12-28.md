@@ -35,8 +35,9 @@ Penyelesaian modul diarahkan ke satu alur bisnis terpadu, bukan pengujian modul 
 8. `20261228161000_v2_validate_adjustment_cost.sql`
 9. `20261228162000_v2_match_salesperson_location.sql`
 10. `20261228170000_v2_fk_supporting_indexes.sql`
+11. `20261228180000_v2_admin_event_audit.sql`
 
-Jumlah migrasi yang tercatat pada database: 19.
+Jumlah migrasi yang tercatat pada database: 20.
 
 ## Hasil pengujian yang sudah dilakukan
 
@@ -81,7 +82,7 @@ Jumlah migrasi yang tercatat pada database: 19.
 6. Nonaktifkan master data belum disediakan pada UI pemeliharaan; perubahan identitas tersedia tanpa penghapusan fisik.
 7. Supabase Auth leaked-password protection masih disabled dan perlu diaktifkan di pengaturan Auth.
 8. Supabase Advisor kini tidak lagi melaporkan foreign key tanpa index setelah 33 index pendukung ditambahkan. Ada 53 advisory unused-index pada database Preview yang masih bertrafik rendah; index tidak dihapus selama trial.
-9. Audit log saat ini mencatat transaksi, penyesuaian, dan reversal; perubahan master data serta pengelolaan akun perlu ditambahkan ke cakupan audit sebelum sign-off operasional.
+9. Audit log juga menerima event perubahan master data dan pengelolaan akun melalui fungsi Admin-only dengan daftar action yang dibatasi. RPC audit diuji dengan transaksi rollback.
 
 ## Aturan data dan lingkungan
 
