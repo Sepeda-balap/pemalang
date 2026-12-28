@@ -73,6 +73,8 @@ export function AdminStocktake({
   const [result, setResult] = useState<StocktakeResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [variancePage, setVariancePage] = useState(0);
+  const variancePageSize = 10;
   const range = periodRange(periodType, today);
   const productById = useMemo(() => new Map(products.map((item) => [item.id, item])), [products]);
   const unitById = useMemo(() => new Map(units.map((item) => [item.id, item])), [units]);
@@ -132,6 +134,7 @@ export function AdminStocktake({
       if (error) throw error;
       const payload = data as unknown as StocktakeResult;
       setResult(payload);
+      setVariancePage(0);
       if (payload.status === "closed") {
         setMessage("Tutup buku berhasil. Seluruh stok fisik sama dengan saldo sistem; periode kini terkunci.");
       } else {
@@ -207,14 +210,22 @@ export function AdminStocktake({
           </section>
         </div>}
         {result?.rows?.length ? <div className="stocktake-variance">
-          <h3>Rincian perbandingan stok</h3>
+          <div className="section-heading">
+            <div><h3>Rincian perbandingan stok</h3><p className="stock-caption">Menampilkan maksimal 10 baris per halaman dari {result.rows.length} baris hasil pemeriksaan.</p></div>
+            <span className="section-meta">{Math.min(variancePage * variancePageSize + 1, result.rows.length)}–{Math.min((variancePage + 1) * variancePageSize, result.rows.length)} dari {result.rows.length}</span>
+          </div>
           <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Barang</th><th>Kondisi</th><th>Sistem</th><th>Fisik</th><th>Selisih</th></tr></thead>
-            <tbody>{result.rows.map((row, index) => <tr key={row.product_id + row.condition + index}>
+            <tbody>{result.rows.slice(variancePage * variancePageSize, (variancePage + 1) * variancePageSize).map((row, index) => <tr key={row.product_id + row.condition + (variancePage * variancePageSize + index)}>
               <td>{row.sku} · {row.product_name}</td><td>{conditionLabels[row.condition] ?? row.condition}</td>
               <td>{formatQuantity(row.system_quantity)} {row.unit_code}</td>
               <td>{formatQuantity(row.counted_quantity)} {row.unit_code}</td>
               <td className={Number(row.variance) === 0 ? "" : "stocktake-variance-value"}>{formatQuantity(row.variance)} {row.unit_code}</td>
             </tr>)}</tbody></table></div>
+          {result.rows.length > variancePageSize && <div className="stocktake-pagination">
+            <button type="button" className="btn-quiet" disabled={variancePage === 0} onClick={() => setVariancePage((page) => Math.max(0, page - 1))}>Sebelumnya</button>
+            <span className="section-meta">Halaman {variancePage + 1} dari {Math.ceil(result.rows.length / variancePageSize)}</span>
+            <button type="button" className="btn-quiet" disabled={(variancePage + 1) * variancePageSize >= result.rows.length} onClick={() => setVariancePage((page) => page + 1)}>Berikutnya</button>
+          </div>}
         </div> : null}
         <button className="btn-primary operation-submit" disabled={busy || !range.eligible || !locationId}>
           {busy ? <LoaderCircle className="spin" size={16}/> : <ClipboardCheck size={16}/>} {result?.status === "needs_adjustment" ? "Periksa ulang & tutup buku" : "Periksa stok & tutup buku"}
