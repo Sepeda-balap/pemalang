@@ -8,6 +8,7 @@ import { AdminMasterData } from "@/components/admin-master-data";
 import { AdminOpeningStock } from "@/components/admin-opening-stock";
 import { AdminSalesReport } from "@/components/admin-sales-report";
 import { AdminStockReport } from "@/components/admin-stock-report";
+import { AdminSalesEntry } from "@/components/admin-sales-entry";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: true });
 
 
-  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult] = await Promise.all([
+  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult] = await Promise.all([
     db.from("product_categories").select("id,name").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("products").select("id,sku,name,base_unit_id").eq("is_active", true).order("name"),
@@ -92,6 +93,7 @@ export default async function AdminPage() {
     db.from("vehicles").select("id,vehicle_code,name,license_plate").eq("is_active", true).order("name"),
     db.from("drivers").select("id,driver_code,full_name").eq("is_active", true).order("full_name"),
     db.from("salespeople").select("id,salesperson_code,full_name").eq("is_active", true).order("full_name"),
+    db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
   ]);
   const masterData = {
     categories: categoriesResult.data ?? [],
@@ -168,6 +170,12 @@ export default async function AdminPage() {
         <AdminReceiptPricing receipts={pendingReceipts}/>
         <AdminMasterData {...masterData}/>
         <AdminOpeningStock products={masterData.products} units={masterData.units} today={today}/>
+        <AdminSalesEntry
+          products={masterData.products.map((product) => ({ ...product, unit: masterData.units.find((unit) => unit.id === product.base_unit_id)?.code ?? "unit" }))}
+          locations={saleLocationsResult.data ?? []}
+          salespeople={masterData.salespeople}
+          today={today}
+        />
         <AdminSalesReport today={today}/>
         <AdminStockReport today={today}/>
         <section className="admin-financial-section">
