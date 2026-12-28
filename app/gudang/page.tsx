@@ -87,8 +87,8 @@ export default async function WarehousePage() {
         <div className="page-heading">
           <div>
             <p className="eyebrow">Area kerja gudang</p>
-            <h1 className="brand page-title">Transaksi Gudang</h1>
-            <p className="page-description">Catat barang masuk, perpindahan stok, dan retur harian.</p>
+            <h1 className="brand page-title">Dashboard Gudang</h1>
+            <p className="page-description">Pantau total persediaan dan aktivitas stok.</p>
           </div>
         </div>
         <TransactionList rows={transactionRows}/>
@@ -112,7 +112,8 @@ export default async function WarehousePage() {
                 </div>
               )}
             </section>
-            <FloatingWorkspace title="Transaksi Gudang">
+            <div id="input-transaksi">
+            <FloatingWorkspace title="Input Transaksi Gudang" buttonLabel="Input Transaksi">
               <WarehouseOperations
                 products={products}
                 sourceLocations={[{ id: centralResult.data.id, name: "Gudang Pusat", location_type: "central_warehouse" }, ...destinations.filter((location) => location.location_type === "vehicle")]}
@@ -127,6 +128,7 @@ export default async function WarehousePage() {
                 centralWarehouseId={centralResult.data.id}
               />
             </FloatingWorkspace>
+            </div>
           </>
         ) : (
           <section className="surface operation-card"><p className="empty-state">Lokasi gudang pusat belum dibuat. Admin perlu menyiapkan lokasi gudang sebelum transaksi dapat dilakukan.</p></section>
