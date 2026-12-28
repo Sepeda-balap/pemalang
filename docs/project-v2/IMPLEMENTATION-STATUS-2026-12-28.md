@@ -70,7 +70,7 @@ Jumlah migrasi yang tercatat pada database: 21.
 
 ## Build dan deployment
 
-- Vercel Preview deployment untuk commit `7704dc45478273367699544ce8d6a54abeaabdf5`: READY.
+- Vercel Preview deployment `dpl_73FSJ6zN7ZpzLS4sVVnhA9YbMCZr` untuk commit `05b1ae395669913a2411027e993d514584001b81`: READY.
 - Next.js production build, lint/type validation, dan static page generation berhasil.
 - Tidak ditemukan runtime error/fatal pada log Preview dalam jendela pemeriksaan 30 menit.
 - Branch alias Preview: https://pemalang-distributor-git-redesign-wareho-b31bce-bagren2024-9913.vercel.app
