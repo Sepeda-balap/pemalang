@@ -27,7 +27,7 @@ export function AdminMasterData(data: MasterData) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [busy, setBusy] = useState("");
-  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);
+  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);\n  const [newBaseUnitId, setNewBaseUnitId] = useState("");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   async function submit(
@@ -90,7 +90,7 @@ export function AdminMasterData(data: MasterData) {
       } as never);
       if (error) throw error;
       form.reset();
-      setNewConversions([{ unit_id: "", factor: "" }]);
+      setNewConversions([{ unit_id: "", factor: "" }]);\n      setNewBaseUnitId("");
       setMessage({ kind: "success", text: "Barang, satuan, dan konversi berhasil disimpan." });
       router.refresh();
     } catch (error) {
@@ -139,7 +139,7 @@ export function AdminMasterData(data: MasterData) {
               <label className="field-label">SKU / kode barang<input className="input" name="sku" required placeholder="TEH-001" /></label>
               <label className="field-label">Nama barang<input className="input" name="name" required placeholder="Teh botol" /></label>
               <label className="field-label">Kategori<select className="input" name="category_id" defaultValue=""><option value="">Tanpa kategori</option>{data.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label className="field-label">Satuan dasar<select className="input" name="base_unit_id" defaultValue=""><option value="">Pilih satuan yang tersedia</option>{data.units.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+              <label className="field-label">Satuan dasar<select className="input" name="base_unit_id" value={newBaseUnitId} onChange={(event) => setNewBaseUnitId(event.target.value)}><option value="">Pilih satuan yang tersedia</option>{data.units.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
               <label className="field-label">Kode satuan baru (opsional)<input className="input" name="new_unit_code" placeholder="DUS" /></label>
               <label className="field-label">Nama satuan baru (opsional)<input className="input" name="new_unit_name" placeholder="Dus" /></label>
             </div>
