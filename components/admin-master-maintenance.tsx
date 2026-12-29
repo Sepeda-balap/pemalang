@@ -33,7 +33,7 @@ export function AdminMasterMaintenance({ sections }: { sections: Section[] }) {
   return (
     <section className="master-data-section admin-master-maintenance" id="master-maintenance">
       <div className="section-heading">
-        <div><h2 className="brand section-title">Pemeliharaan master data</h2><p className="stock-caption">Ubah identitas barang, satuan, kategori, pemasok, kendaraan, driver, dan sales tanpa menghapus histori transaksi.</p></div>
+        <div><h2 className="brand section-title">Edit master data</h2></div>
         <span className="section-meta">Admin</span>
       </div>
       {message && <div className={message.kind === "success" ? "operation-message success" : "operation-message error"} role="status">{message.text}</div>}
@@ -62,7 +62,6 @@ export function AdminMasterMaintenance({ sections }: { sections: Section[] }) {
           </section>
         ))}
       </div>
-      <p className="page-footnote">Penghapusan fisik tidak disediakan agar histori stok, HPP, retur, dan penjualan tetap utuh. Perubahan satuan dasar produk tidak dilakukan di sini; gunakan modul konversi satuan untuk kemasan alternatif.</p>
     </section>
   );
 }
