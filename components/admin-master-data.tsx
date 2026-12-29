@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string };
 type Unit = { id: string; code: string; name: string };
-type Product = { id: string; sku: string; name: string; base_unit_id: string };
+type Product = { id: string; sku: string; name: string; base_unit_id: string };\ntype ConversionDraft = { unit_id: string; factor: string };
 type Vehicle = { id: string; vehicle_code: string; name: string; license_plate: string };
 type Driver = { id: string; driver_code: string | null; full_name: string };
 type MasterData = {
@@ -24,7 +24,7 @@ type MasterData = {
 export function AdminMasterData(data: MasterData) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState("");\n  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   async function submit(
@@ -63,10 +63,18 @@ export function AdminMasterData(data: MasterData) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
-    setBusy("rpc_admin_create_product_with_unit");
+    setBusy("rpc_admin_create_product_with_conversions");
     setMessage(null);
     try {
-      const { error } = await supabase.rpc("rpc_admin_create_product_with_unit" as never, {
+      const conversionRows = newConversions.filter((row) => row.unit_id || row.factor);
+      if (conversionRows.some((row) => !row.unit_id || !row.factor || Number(row.factor) <= 0)) {
+        throw new Error("Lengkapi satuan dan faktor positif pada setiap konversi.");
+      }
+      const effectiveFrom = textValue(values, "conversion_effective_from");
+      if (conversionRows.length > 0 && !effectiveFrom) {
+        throw new Error("Tanggal berlaku konversi wajib diisi.");
+      }
+      const { error } = await supabase.rpc("rpc_admin_create_product_with_conversions" as never, {
         p_sku: textValue(values, "sku"),
         p_name: textValue(values, "name"),
         p_category_id: optionalValue(values, "category_id"),
@@ -74,10 +82,13 @@ export function AdminMasterData(data: MasterData) {
         p_new_unit_code: optionalValue(values, "new_unit_code"),
         p_new_unit_name: optionalValue(values, "new_unit_name"),
         p_description: optionalValue(values, "description"),
+        p_conversions: conversionRows.map((row) => ({ unit_id: row.unit_id, factor_to_base: Number(row.factor) })),
+        p_effective_from: conversionRows.length > 0 ? effectiveFrom : null,
       } as never);
       if (error) throw error;
       form.reset();
-      setMessage({ kind: "success", text: "Barang dan satuan berhasil disimpan." });
+      setNewConversions([{ unit_id: "", factor: "" }]);
+      setMessage({ kind: "success", text: "Barang, satuan, dan konversi berhasil disimpan." });
       router.refresh();
     } catch (error) {
       setMessage({ kind: "error", text: error instanceof Error ? error.message : "Barang gagal disimpan." });
@@ -129,8 +140,27 @@ export function AdminMasterData(data: MasterData) {
               <label className="field-label">Kode satuan baru (opsional)<input className="input" name="new_unit_code" placeholder="DUS" /></label>
               <label className="field-label">Nama satuan baru (opsional)<input className="input" name="new_unit_name" placeholder="Dus" /></label>
             </div>
+            <div className="master-inline-conversions">
+              <div className="operation-heading"><div><h4>Satuan kemasan</h4><p>Tambahkan beberapa konversi sekaligus.</p></div></div>
+              {newConversions.map((conversion, index) => (
+                <div className="master-form-row" key={index}>
+                  <label className="field-label">Satuan kemasan
+                    <select className="input" value={conversion.unit_id} onChange={(event) => setNewConversions((rows) => rows.map((row, i) => i === index ? { ...row, unit_id: event.target.value } : row))}>
+                      <option value="">Pilih satuan</option>
+                      {data.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.code} · {unit.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">Isi dalam satuan dasar
+                    <input className="input" type="number" min="0.000001" step="0.000001" value={conversion.factor} onChange={(event) => setNewConversions((rows) => rows.map((row, i) => i === index ? { ...row, factor: event.target.value } : row))} placeholder="20" />
+                  </label>
+                  {newConversions.length > 1 && <button type="button" className="btn-remove" onClick={() => setNewConversions((rows) => rows.filter((_, i) => i !== index))}>Hapus</button>}
+                </div>
+              ))}
+              <button type="button" className="btn-quiet" onClick={() => setNewConversions((rows) => [...rows, { unit_id: "", factor: "" }])}>+ Tambah satuan kemasan</button>
+              <label className="field-label">Tanggal mulai berlaku konversi<input className="input" name="conversion_effective_from" type="date" /></label>
+            </div>
             <label className="field-label">Keterangan (opsional)<input className="input" name="description" /></label>
-            {submitButton("rpc_admin_create_product", "Tambah produk")}
+            {submitButton("rpc_admin_create_product_with_conversions", "Tambah produk")}
           </form>
         </section>
 
