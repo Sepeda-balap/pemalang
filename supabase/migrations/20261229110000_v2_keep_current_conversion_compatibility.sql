@@ -62,4 +62,34 @@ REVOKE ALL ON FUNCTION public.rpc_admin_set_product_unit_conversion(uuid,uuid,nu
 GRANT EXECUTE ON FUNCTION public.rpc_admin_set_product_unit_conversion(uuid,uuid,numeric)
   TO authenticated;
 
+
+CREATE OR REPLACE FUNCTION private.sync_current_product_unit_conversion()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE
+  v_factor numeric(20,6);
+  v_today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+BEGIN
+  SELECT factor_to_base INTO v_factor
+  FROM public.product_unit_conversion_versions
+  WHERE product_id=NEW.product_id AND unit_id=NEW.unit_id AND effective_from<=v_today
+  ORDER BY effective_from DESC,created_at DESC,id DESC LIMIT 1;
+  IF v_factor IS NULL THEN
+    NEW.is_active:=FALSE;
+  ELSE
+    NEW.factor_to_base:=v_factor;
+    NEW.is_active:=TRUE;
+  END IF;
+  NEW.updated_at:=now();
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.sync_current_product_unit_conversion()
+  FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS product_unit_conversions_sync_effective ON public.product_unit_conversions;
+CREATE TRIGGER product_unit_conversions_sync_effective
+BEFORE INSERT OR UPDATE OF factor_to_base,is_active,product_id,unit_id
+ON public.product_unit_conversions
+FOR EACH ROW EXECUTE FUNCTION private.sync_current_product_unit_conversion();
+
 COMMIT;
