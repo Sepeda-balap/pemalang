@@ -166,7 +166,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: true });
 
 
-  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult, adjustmentLocationsResult] = await Promise.all([
+  const [categoriesResult, unitsResult, productsMasterResult, suppliersResult, vehiclesResult, driversResult, salespeopleResult, saleLocationsResult, conversionsResult, conversionVersionsResult, adjustmentLocationsResult] = await Promise.all([
     db.from("product_categories").select("id,name,description").eq("is_active", true).order("name"),
     db.from("units").select("id,code,name").eq("is_active", true).order("name"),
     db.from("products").select("id,sku,name,category_id,base_unit_id,description").eq("is_active", true).order("name"),
@@ -176,8 +176,22 @@ export default async function AdminPage() {
     db.from("salespeople").select("id,salesperson_code,full_name,phone").eq("is_active", true).order("full_name"),
     db.from("stock_locations").select("id,name,location_type,salesperson_id").eq("is_active", true).in("location_type", ["vehicle", "salesperson"]).order("name"),
     db.from("product_unit_conversions").select("id,product_id,unit_id,factor_to_base").eq("is_active", true),
+    db.from("product_unit_conversion_versions" as never).select("id,product_id,unit_id,factor_to_base,effective_from,created_at,created_by").order("effective_from", { ascending: false }).limit(200) as unknown as Promise<{ data: { id: string; product_id: string; unit_id: string; factor_to_base: number; effective_from: string; created_at: string; created_by: string | null }[] | null; error: { message: string } | null }>,
     db.from("stock_locations").select("id,name,location_type").eq("is_active", true).in("location_type", ["central_warehouse", "vehicle", "salesperson"]).order("name"),
   ]);
+  if (conversionVersionsResult.error) throw new Error("Gagal memuat riwayat konversi: " + conversionVersionsResult.error.message);
+  const conversionVersionRows = conversionVersionsResult.data ?? [];
+  const conversionActorIds = [...new Set(conversionVersionRows.map((row) => row.created_by).filter((id): id is string => Boolean(id)))];
+  const conversionActorNames = new Map<string, string>();
+  if (conversionActorIds.length > 0) {
+    const { data: actorRows, error: actorError } = await db.from("profiles").select("id,display_name").in("id", conversionActorIds);
+    if (actorError) throw new Error("Gagal memuat identitas admin konversi: " + actorError.message);
+    for (const actor of actorRows ?? []) conversionActorNames.set(actor.id, actor.display_name);
+  }
+  const conversionVersions = conversionVersionRows.map((row) => ({
+    ...row,
+    created_by_name: conversionActorNames.get(row.created_by ?? "") ?? "Admin",
+  }));
   const transferProducts = (productsMasterResult.data ?? []).map((product) => {
     const base = (unitsResult.data ?? []).find((unit) => unit.id === product.base_unit_id);
     const unitOptions = [
@@ -193,6 +207,7 @@ export default async function AdminPage() {
     categories: categoriesResult.data ?? [],
     units: unitsResult.data ?? [],
     conversions: conversionsResult.data ?? [],
+    conversionVersions,
     products: productsMasterResult.data ?? [],
     suppliers: suppliersResult.data ?? [],
     vehicles: vehiclesResult.data ?? [],
