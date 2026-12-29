@@ -14,6 +14,7 @@ type Driver = { id: string; driver_code: string | null; full_name: string };
 type MasterData = {
   categories: Category[];
   conversions: { id: string; product_id: string; unit_id: string; factor_to_base: number }[];
+  conversionVersions: { id: string; product_id: string; unit_id: string; factor_to_base: number; effective_from: string; created_at: string; created_by: string | null; created_by_name: string }[];
   units: Unit[];
   products: Product[];
   suppliers: { id: string; supplier_code: string | null; name: string }[];
@@ -184,6 +185,24 @@ export function AdminMasterData(data: MasterData) {
               return <div className="master-list-row" key={item.id}><span><strong>{product?.sku ?? "Produk"} · {product?.name ?? "Tidak ditemukan"}</strong><small>{unit?.code ?? "Satuan"} → satuan dasar</small></span><strong>{Number(item.factor_to_base).toLocaleString("id-ID")}</strong></div>;
             })}
           </div>
+          {data.conversionVersions.length > 0 && (
+            <div className="master-list">
+              <h4>Riwayat perubahan</h4>
+              {data.conversionVersions.map((item) => {
+                const product = data.products.find((entry) => entry.id === item.product_id);
+                const unit = data.units.find((entry) => entry.id === item.unit_id);
+                return (
+                  <div className="master-list-row" key={item.id}>
+                    <span>
+                      <strong>{product?.sku ?? "Produk"} · {product?.name ?? "Tidak ditemukan"} — {unit?.code ?? "Satuan"}</strong>
+                      <small>Berlaku {new Date(item.effective_from + "T00:00:00").toLocaleDateString("id-ID")} · {item.created_by_name} · dicatat {new Date(item.created_at).toLocaleString("id-ID")}</small>
+                    </span>
+                    <strong>{Number(item.factor_to_base).toLocaleString("id-ID")}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="surface master-data-card">
