@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 
 type Category = { id: string; name: string };
 type Unit = { id: string; code: string; name: string };
-type Product = { id: string; sku: string; name: string; base_unit_id: string };\ntype ConversionDraft = { unit_id: string; factor: string };
+type Product = { id: string; sku: string; name: string; base_unit_id: string };
+type ConversionDraft = { unit_id: string; factor: string };
 type Vehicle = { id: string; vehicle_code: string; name: string; license_plate: string };
 type Driver = { id: string; driver_code: string | null; full_name: string };
 type MasterData = {
@@ -24,7 +25,8 @@ type MasterData = {
 export function AdminMasterData(data: MasterData) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  const [busy, setBusy] = useState("");\n  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);
+  const [busy, setBusy] = useState("");
+  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   async function submit(
