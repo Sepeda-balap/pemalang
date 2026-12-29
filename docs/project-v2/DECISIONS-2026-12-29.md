@@ -64,7 +64,8 @@ Dokumen ini menjadi catatan keputusan proyek yang otoritatif bersama kode dan mi
 - Uji SQL sementara pada jalur penerimaan membuktikan faktor 20 berlaku untuk tanggal 20 Desember 2026 dan faktor 24 berlaku untuk tanggal 29 Desember 2026; jumlah 5 menghasilkan snapshot 100 dan 120. Uji dijalankan dalam transaksi yang di-ROLLBACK; tidak ada data uji tersisa.
 - Uji SQL kompatibilitas juga membuktikan faktor versi masa depan tidak menggantikan faktor aktif hari ini, dan versi efektif hari ini memperbarui faktor kompatibilitas. Uji dijalankan dalam transaksi yang di-ROLLBACK.
 - Data Preview saat pemeriksaan: 2 produk, 1 satuan, 0 konversi lama, 0 versi awal; artinya belum ada histori konversi existing yang perlu diimpor.
-- Hak akses riwayat diverifikasi: `anon=false`, `authenticated=false`, `service_role=true`; RPC perubahan konversi dapat dipanggil role authenticated tetapi tetap memeriksa peran Admin di backend.\n- CI GitHub dan deployment Preview untuk commit UI terakhir masih menunggu antrean/build saat catatan ini diperbarui. Belum boleh dinyatakan lulus sebelum status akhir diperiksa.
+- Hak akses riwayat diverifikasi: `anon=false`, `authenticated=false`, `service_role=true`; RPC perubahan konversi dapat dipanggil role authenticated tetapi tetap memeriksa peran Admin di backend.
+- CI GitHub dan deployment Preview untuk commit UI terakhir masih menunggu antrean/build saat catatan ini diperbarui. Belum boleh dinyatakan lulus sebelum status akhir diperiksa.
 
 ## Status saat keputusan dibuat
 - Branch kerja: `redesign/warehouse-omzet-v2`.
