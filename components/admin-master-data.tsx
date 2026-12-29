@@ -27,7 +27,8 @@ export function AdminMasterData(data: MasterData) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [busy, setBusy] = useState("");
-  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);\n  const [newBaseUnitId, setNewBaseUnitId] = useState("");
+  const [newConversions, setNewConversions] = useState<ConversionDraft[]>([{ unit_id: "", factor: "" }]);
+  const [newBaseUnitId, setNewBaseUnitId] = useState("");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   async function submit(
@@ -90,7 +91,8 @@ export function AdminMasterData(data: MasterData) {
       } as never);
       if (error) throw error;
       form.reset();
-      setNewConversions([{ unit_id: "", factor: "" }]);\n      setNewBaseUnitId("");
+      setNewConversions([{ unit_id: "", factor: "" }]);
+      setNewBaseUnitId("");
       setMessage({ kind: "success", text: "Barang, satuan, dan konversi berhasil disimpan." });
       router.refresh();
     } catch (error) {
@@ -133,7 +135,7 @@ export function AdminMasterData(data: MasterData) {
         </section>
 
         <section className="surface master-data-card master-data-wide">
-          <div className="operation-heading"><div className="module-icon"><Boxes size={19}/></div><div><h3>Produk</h3><p>Nama barang, kategori, dan satuan ditentukan di sini. Satuan kemasan tambahan dapat diatur melalui konversi.</p></div></div>
+          <div className="operation-heading"><div className="module-icon"><Boxes size={19}/></div><div><h3>Produk</h3><p>Nama barang, kategori, satuan dasar, dan kemasan.</p></div></div>
           <form onSubmit={submitProduct}>
             <div className="master-form-row master-product-fields">
               <label className="field-label">SKU / kode barang<input className="input" name="sku" required placeholder="TEH-001" /></label>
@@ -150,7 +152,7 @@ export function AdminMasterData(data: MasterData) {
                   <label className="field-label">Satuan kemasan
                     <select className="input" value={conversion.unit_id} onChange={(event) => setNewConversions((rows) => rows.map((row, i) => i === index ? { ...row, unit_id: event.target.value } : row))}>
                       <option value="">Pilih satuan</option>
-                      {data.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.code} · {unit.name}</option>)}
+                      {data.units.filter((unit) => unit.id !== newBaseUnitId).map((unit) => <option key={unit.id} value={unit.id}>{unit.code} · {unit.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">Isi dalam satuan dasar
